@@ -5,6 +5,8 @@ send the new layout to the phone over USB when you are ready.
 
 ![Swipeless with the demo iPhone](docs/screenshot.png)
 
+**Website:** [rafabittt.github.io/swipeless/en](https://rafabittt.github.io/swipeless/en/), with a toy Home Screen to try in your browser.
+
 > The interface is in Brazilian Portuguese for now. [Leia em português](README.pt-BR.md).
 
 ## Download
