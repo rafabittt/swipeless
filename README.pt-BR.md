@@ -1,7 +1,8 @@
 # Swipeless
 
-Organize a Tela de Início do iPhone numa tela grande, veja quantos swipes você
-economiza e mande o layout novo para o iPhone pelo cabo quando quiser.
+App de Mac grátis e open source para organizar a Tela de Início do iPhone. Arrume os apps
+numa tela grande, veja quantos swipes você economiza e mande o layout novo para o iPhone
+pelo cabo quando quiser.
 
 ![Swipeless com o iPhone de demonstração](docs/screenshot.png)
 

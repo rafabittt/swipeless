@@ -1,7 +1,8 @@
 # Swipeless
 
-Rearrange your iPhone Home Screen on a big screen, see how many swipes you save, and
-send the new layout to the phone over USB when you are ready.
+A free, open-source Mac app to organize your iPhone Home Screen. Rearrange your apps on a
+big screen, see how many swipes you save, and send the new layout to the phone over USB
+when you are ready.
 
 ![Swipeless with the demo iPhone](docs/screenshot.png)
 
