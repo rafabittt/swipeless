@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Swipeless: arrange your iPhone Home Screen on your Mac</title>
+<meta name="description" content="Rearrange your iPhone Home Screen on your Mac's big screen, see how many swipes you save and send the new layout to the phone over USB. Free and open source.">
+<meta name="theme-color" content="#ebe7de">
+<link rel="canonical" href="https://rafabittt.github.io/swipeless/en/">
+<link rel="alternate" hreflang="pt-BR" href="https://rafabittt.github.io/swipeless/">
+<link rel="alternate" hreflang="en" href="https://rafabittt.github.io/swipeless/en/">
+<link rel="alternate" hreflang="x-default" href="https://rafabittt.github.io/swipeless/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Swipeless">
+<meta property="og:locale" content="en_US"><meta property="og:locale:alternate" content="pt_BR">
+<meta property="og:title" content="Swipeless: arrange your iPhone Home Screen on your Mac">
+<meta property="og:description" content="Rearrange your iPhone Home Screen on your Mac's big screen, see how many swipes you save and send the new layout to the phone over USB. Free and open source.">
+<meta property="og:url" content="https://rafabittt.github.io/swipeless/en/">
+<meta property="og:image" content="https://rafabittt.github.io/swipeless/assets/og-en.jpg">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Swipeless icon next to the app with the demo iPhone: Home Screen pages side by side and the estimated swipes panel">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Swipeless: arrange your iPhone Home Screen on your Mac">
+<meta name="twitter:description" content="Rearrange your iPhone Home Screen on your Mac's big screen, see how many swipes you save and send the new layout to the phone over USB. Free and open source.">
+<meta name="twitter:image" content="https://rafabittt.github.io/swipeless/assets/og-en.jpg">
+<link rel="icon" type="image/png" href="../assets/favicon.png">
+<link rel="apple-touch-icon" href="../assets/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap">
+<script>document.documentElement.classList.add("js")</script>
+<link rel="stylesheet" href="../assets/site.css">
+<link rel="preload" as="image" href="../assets/app-optimized.webp" fetchpriority="high">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "SoftwareApplication", "name": "Swipeless", "description": "Rearrange your iPhone Home Screen on your Mac's big screen, see how many swipes you save and send the new layout to the phone over USB. Free and open source.", "url": "https://rafabittt.github.io/swipeless/en/", "inLanguage": "en", "operatingSystem": "macOS (Apple silicon)", "applicationCategory": "UtilitiesApplication", "isAccessibleForFree": true, "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "downloadUrl": "https://github.com/rafabittt/swipeless/releases/latest", "softwareVersion": "0.1.0", "license": "https://opensource.org/licenses/MIT", "codeRepository": "https://github.com/rafabittt/swipeless", "image": "https://rafabittt.github.io/swipeless/assets/og-en.jpg", "author": {"@type": "Person", "name": "Rafael Bittencourt"}}, {"@type": "FAQPage", "inLanguage": "en", "mainEntity": [{"@type": "Question", "name": "Is Swipeless free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It is open source under the MIT license, and the download is on GitHub Releases."}}, {"@type": "Question", "name": "What do I need?", "acceptedAnswer": {"@type": "Answer", "text": "A Mac with Apple silicon (M1 or later), your iPhone and a USB data cable. The first time you connect, tap Trust on the iPhone."}}, {"@type": "Question", "name": "Does it change anything on my iPhone without asking?", "acceptedAnswer": {"@type": "Answer", "text": "No. Everything you do stays in a draft on your Mac. The iPhone only changes when you click Aplicar no iPhone (apply), and the current layout is backed up first to ~/.swipeless/backups."}}, {"@type": "Question", "name": "Why does macOS block the app the first time?", "acceptedAnswer": {"@type": "Answer", "text": "The app is not notarized by Apple yet. Click Done, go to System Settings → Privacy & Security, scroll down and click Open Anyway next to Swipeless. You only need to do this once."}}, {"@type": "Question", "name": "Why does it ask for Full Disk Access?", "acceptedAnswer": {"@type": "Answer", "text": "To read the Screen Time data your iPhone syncs to the Mac (last 30 days). It is read only, and nothing leaves your Mac. Share Across Devices needs to be on, on the iPhone."}}, {"@type": "Question", "name": "How are swipes estimated?", "acceptedAnswer": {"@type": "Answer", "text": "Swipeless replays your usage on the layout: each app opened from the Home Screen costs the pages you would swipe through to reach it. The Dock costs no swipes. The count compares the layout read from the iPhone with the current one."}}, {"@type": "Question", "name": "Does it work with the iPhone Duo?", "acceptedAnswer": {"@type": "Answer", "text": "The grid comes from the device when it is read, so the Duo works closed or open, each with the grid it reports. It is untested on real hardware; in the demo, the Duo grid is estimated from the screen size."}}, {"@type": "Question", "name": "Is the app in English?", "acceptedAnswer": {"@type": "Answer", "text": "Not yet. The interface is in Brazilian Portuguese for now. An English translation is welcome on GitHub."}}]}]}</script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="nav">
+  <a class="brand" href="./"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M8 21c4 0 4-10 8-10s4 10 8 10"/></svg>Swipeless</a>
+  <nav class="links" aria-label="Sections"><a href="#try">Try it</a><a href="#features">Features</a><a href="#tour" class="opt">Tour</a><a href="#first-run">First run</a><a href="#open-source" class="opt">Open source</a></nav>
+  <a class="lang" href="../" hreflang="pt-BR" lang="pt-BR">Português</a>
+  <a class="btn btn-ghost btn-sm" href="https://github.com/rafabittt/swipeless"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg><span class="lbl">GitHub</span><span class="stars" data-stars hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:14px;height:14px"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.4l6.6-.8z"/></svg><b></b></span></a>
+  <a class="btn btn-primary btn-sm" href="https://github.com/rafabittt/swipeless/releases/latest" data-dl>Download</a>
+</header>
+
+<main id="main">
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap hero-in">
+    <span class="eyebrow"><span class="dot"></span>Free and open source · Mac with Apple silicon</span>
+    <h1 id="h1">Arrange your iPhone on the <em>big<svg viewBox="0 0 100 20" preserveAspectRatio="none" aria-hidden="true"><path vector-effect="non-scaling-stroke" d="M3 15C20 15 26 5 50 5S80 15 97 15"/></svg></em> screen.</h1>
+    <p class="lead">Swipeless puts every page of your Home Screen side by side on your Mac. Drag things around, arrange them in one click, see how many swipes you save and send the new layout to your iPhone over USB.</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="https://github.com/rafabittt/swipeless/releases/latest" data-dl><svg class="apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.8c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.2 6.33c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.08 1.96-.49 2.56-1.21z"/></svg>Download for Mac</a>
+      <a class="btn btn-ghost" href="https://github.com/rafabittt/swipeless"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>View on GitHub</a>
+    </div>
+    <p class="meta">Version <span data-version>0.1.0</span> · <span data-size>78.4 MB</span> · Apple silicon (M1 or later)</p>
+  </div>
+  <div class="stage">
+    <div class="chip c1"><span class="n">−77%</span><span>estimated swipes<small>on the demo iPhone</small></span></div>
+    <div class="chip c2"><span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><span>Nothing changes on your iPhone<small>until you click Apply</small></span></div>
+    <div class="window"><div class="bar" aria-hidden="true"><span><i></i><i></i><i></i></span><b>Swipeless</b><span></span></div><img src="../assets/app-optimized.webp" alt="Swipeless with the demo iPhone: four Home Screen pages side by side and the estimated swipes panel, down from 9,525 to 2,198 after optimizing" width="1600" height="1000" fetchpriority="high"></div>
+  </div>
+  <div class="wrap trust"><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Nothing changes until you apply</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Backup before writing</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>Everything runs on your Mac</span><span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>MIT license</span></div>
+</section>
+
+<section id="try" aria-labelledby="toy-h">
+  <div class="wrap">
+    <div class="head rv"><span class="kicker">Try it here</span><h2 id="toy-h">Arrange a pretend Home Screen.</h2><p>Three pages, 42 apps and a month of simulated usage. Pick an arrangement, or drag an app somewhere else, and watch the swipe count change.</p></div>
+    <div class="toy rv" data-toy>
+      <div class="toy-stage dots">
+        <div class="phones" data-phones></div>
+        <p class="toy-note">A toy version with made-up apps. The real Swipeless reads your iPhone, with your real icons and your real usage.</p>
+      </div>
+      <div class="toy-side">
+        <div class="card">
+          <div class="card-head"><h3>Estimated swipes</h3><small>one month</small></div>
+          <div class="bars">
+            <div class="bar-col"><span class="bar-num" data-n0>0</span><div class="bar-track"><div class="bar initial" data-b0></div></div><span class="bar-label">Messy</span></div>
+            <div class="bar-col"><span class="bar-num" data-n1>0</span><div class="bar-track"><div class="bar current" data-b1></div></div><span class="bar-label">Now</span></div>
+          </div>
+          <p class="delta muted" data-delta>&nbsp;</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><h3>Quick arrangements</h3></div>
+          <div class="acts" role="group" aria-label="Quick arrangements">
+            <button type="button" class="act" data-act="messy" aria-pressed="true"><span class="qi">↺</span>Messy</button>
+            <button type="button" class="act" data-act="az" aria-pressed="false"><span class="qi">Az</span>Alphabetical</button>
+            <button type="button" class="act" data-act="color" aria-pressed="false"><span class="qi rainbow"></span>Group by color</button>
+            <button type="button" class="act" data-act="usage" aria-pressed="false"><span class="qi hot">1</span>Most used on page 1</button>
+          </div>
+        </div>
+      </div>
+      <p class="toy-live" aria-live="polite" data-live></p>
+    </div>
+  </div>
+</section>
+
+<section id="features" aria-labelledby="f-h">
+  <div class="wrap">
+    <div class="head rv"><span class="kicker">Features</span><h2 id="f-h">The fiddly iPhone work, on a real screen.</h2><p>Every page, the Dock and your folders at once, with room to think before you send it to the phone.</p></div>
+    <div class="bento">
+      <article class="cell w4 rv">
+        <span class="tag">Drag and drop</span><h3>Drag apps, folders and widgets.</h3><p>Between pages, the Dock and the app bank, a holding area for things that don&rsquo;t have a place yet. Lasso to select many, right-click for menus, <kbd>⌘Z</kbd> to undo.</p>
+        <div class="shot-pages"><img src="../assets/crop-pages.webp" alt="Four Home Screen pages of the demo iPhone, side by side in Swipeless" width="1200" height="683" loading="lazy" decoding="async"></div>
+      </article>
+      <article class="cell half rv d1" data-enter>
+        <span class="tag">Swipes</span><h3>See how many swipes you save.</h3><p>The count compares the layout read from the iPhone with the current one, after every change.</p>
+        <div class="viz"><div class="mini-bars" aria-hidden="true"><div class="a"><b data-count="9525">9,525</b><i></i></div><div class="b"><b data-count="2198">2,198</b><i></i></div></div><div class="mini-cap" aria-hidden="true"><span>First read</span><span>Current layout</span></div><span class="pct">77% fewer on the demo iPhone</span></div>
+      </article>
+      <article class="cell half icons rv">
+        <span class="tag">Icons</span><h3>Real icons.</h3><p>Read from your iPhone over USB. On the demo iPhone, they come from the public App Store lookup.</p>
+        <div class="viz"><img src="../assets/crop-icons.webp" alt="Top of page 1 on the demo iPhone, with the weather widget and app icons" width="548" height="700" loading="lazy" decoding="async"></div>
+      </article>
+      <article class="cell half rv d1" data-enter data-quick>
+        <span class="tag">Quick arrangements</span><h3>Arrange in one click.</h3><p>A–Z, by color, folders by category, everything out of folders, and App Library–only apps back on the Home Screen.</p>
+        <div class="viz"><div class="quick" aria-hidden="true"><span><i class="qi">Az</i>A–Z</span><span><i class="qi">▦</i>Folders by category</span><span><i class="qi rainbow"></i>Group by color</span><span><i class="qi">⇱</i>Take everything out of folders</span><span><i class="qi">↓</i>Bring in App Library apps</span></div></div>
+      </article>
+      <article class="cell half rv d2">
+        <span class="tag">Real usage</span><h3>Optimize for how you use it.</h3><p>Swipeless reads, on your Mac, the Screen Time data your iPhone syncs (last 30 days). Only opens from the Home Screen count, since those are the ones that cost swipes.</p>
+        <div class="viz" data-seg><div class="seg" role="group" aria-label="Optimize mode"><button type="button" aria-pressed="true" data-desc="Keeps each page&rsquo;s apps together. Reorders the pages and puts the most used apps at the bottom, where your thumb reaches.">Keep pages</button><button type="button" aria-pressed="false" data-desc="Moves any app to any page and merges pages. The most used apps go to page 1; widgets go last.">Full efficiency</button></div><p class="seg-desc" aria-live="polite">Keeps each page&rsquo;s apps together. Reorders the pages and puts the most used apps at the bottom, where your thumb reaches.</p></div>
+      </article>
+      <article class="cell w3 rv" data-enter data-ask>
+        <span class="tag">Requests and agents</span><h3>Ask in plain text. Or let an AI agent do it.</h3><p>Type “folders by type” or “most used on page 1”. An AI agent uses the local API: it reads the draft, rewrites it and sends it back. You see it live and decide whether to apply. No agent route writes to the iPhone.</p>
+        <div class="viz"><div class="ask" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6z"/></svg><span class="typed" data-ph="Say how you want it arranged…" data-text="most used on page 1"></span><span class="go">Arrange</span></div>
+<div class="term" aria-label="Local API example"><span class="c"># the agent reads the draft…</span>
+<span class="k">$</span> curl 127.0.0.1:5178/api/draft
+<span class="c"># …and sends back the whole layout</span>
+<span class="k">$</span> curl -X PUT 127.0.0.1:5178/api/draft \
+    -d '{"baseRev": 12, "layout": {…}, "note": "Apps by color"}'</div></div>
+      </article>
+      <article class="cell w3 duo rv d1">
+        <div><span class="tag">Any grid</span><h3>The grid comes from the device.</h3><p>Columns, rows, the Dock and folder sizes come from the iPhone when it is read. That&rsquo;s why the iPhone Duo works closed or open, each with the grid it reports.</p><span class="note">The Duo is untested on real hardware. In the demo, its grid is estimated from the screen size.</span></div>
+        <div class="viz"><img src="../assets/crop-duo.webp" alt="iPhone Duo open in demo mode, with six columns of apps and the fold down the middle of the screen" width="700" height="987" loading="lazy" decoding="async"></div>
+      </article>
+    </div>
+  </div>
+</section>
+
+<section id="tour" aria-labelledby="t-h">
+  <div class="wrap show">
+    <div class="head center rv"><span class="kicker">Tour</span><h2 id="t-h">See the app.</h2><p>Screenshots from demo mode, with simulated data and usage. The app&rsquo;s interface is in Brazilian Portuguese for now.</p></div>
+    <div class="tabs" role="tablist" aria-label="App screens"><button class="tab" role="tab" id="tab-demo" aria-controls="shot-demo" aria-selected="true" tabindex="0" data-caption="A Home Screen that&rsquo;s messy on purpose, with 30 days of simulated usage.">Before</button><button class="tab" role="tab" id="tab-folders" aria-controls="shot-folders" aria-selected="false" tabindex="-1" data-caption="Folders by category in one click: 13 folders, and the Home Screen fits on two pages.">Folders by category</button><button class="tab" role="tab" id="tab-color" aria-controls="shot-color" aria-selected="false" tabindex="-1" data-caption="The same apps, grouped by color.">By color</button><button class="tab" role="tab" id="tab-duo-open" aria-controls="shot-duo-open" aria-selected="false" tabindex="-1" data-caption="The iPhone Duo&rsquo;s inner screen, with the fold down the middle. In the demo, the grid is estimated.">Duo open</button><button class="tab" role="tab" id="tab-duo-closed" aria-controls="shot-duo-closed" aria-selected="false" tabindex="-1" data-caption="The iPhone Duo&rsquo;s outer screen, with the hinge on the left.">Duo closed</button></div>
+    <div class="window rv"><div class="bar" aria-hidden="true"><span><i></i><i></i><i></i></span><b>Swipeless</b><span></span></div><div class="screens"><img src="../assets/app-demo.webp" id="shot-demo" role="tabpanel" aria-labelledby="tab-demo" alt="Swipeless with the messy demo iPhone, before arranging" width="1600" height="1000" loading="lazy" decoding="async" class="on"><img src="../assets/app-folders.webp" id="shot-folders" role="tabpanel" aria-labelledby="tab-folders" alt="Swipeless after folders by category: 13 folders on two pages" width="1600" height="1000" loading="lazy" decoding="async" aria-hidden="true"><img src="../assets/app-color.webp" id="shot-color" role="tabpanel" aria-labelledby="tab-color" alt="Swipeless after grouping by color" width="1600" height="1000" loading="lazy" decoding="async" aria-hidden="true"><img src="../assets/app-duo-open.webp" id="shot-duo-open" role="tabpanel" aria-labelledby="tab-duo-open" alt="Swipeless with the iPhone Duo open in the demo" width="1600" height="1000" loading="lazy" decoding="async" aria-hidden="true"><img src="../assets/app-duo-closed.webp" id="shot-duo-closed" role="tabpanel" aria-labelledby="tab-duo-closed" alt="Swipeless with the iPhone Duo closed in the demo" width="1600" height="1000" loading="lazy" decoding="async" aria-hidden="true"></div></div>
+    <p class="caption" aria-live="polite"></p>
+  </div>
+</section>
+
+<section id="safety" aria-labelledby="s-h">
+  <div class="wrap">
+    <span class="kicker">Safety and privacy</span>
+    <h2 id="s-h" class="manifesto"><span class="w">Nothing</span> <span class="w">changes</span> <span class="w">on</span> <span class="w">your</span> <span class="w">iPhone</span> <span class="w">until</span> <span class="w">you</span> <span class="w">click</span> <span class="w">Apply.</span> <span class="w g">And</span> <span class="w g">before</span> <span class="w g">writing,</span> <span class="w g">Swipeless</span> <span class="w g">backs</span> <span class="w g">up</span> <span class="w g">the</span> <span class="w g">current</span> <span class="w g">layout.</span></h2>
+    <div class="rules"><div class="rule rv"><b>Nothing changes without Apply</b><p>Dragging, arranging and optimizing only touch the draft, on your Mac. No agent route writes to the iPhone.</p></div><div class="rule rv d1"><b>Backup before writing</b><p>Every apply saves the current layout to <code>~/.swipeless/backups</code> first, and you can restore it.</p></div><div class="rule rv d2"><b>Everything runs on your Mac</b><p>The app runs at <code>127.0.0.1</code>. Your apps, layout and usage never leave it. Only the demo icons come from the App Store.</p></div><div class="rule rv d3"><b>Other websites stay out</b><p>The local server refuses requests coming from other websites open in your browser.</p></div></div>
+  </div>
+</section>
+
+<section id="first-run" aria-labelledby="i-h">
+  <div class="wrap">
+    <div class="head rv"><span class="kicker">First run</span><h2 id="i-h">From download to your first apply.</h2><p>You only do the first three steps once.</p></div>
+    <div class="steps"><div class="step rv"><h3>Download and drag</h3><p>Open the .dmg and drag Swipeless to Applications. Requires a Mac with Apple silicon (M1 or later).</p></div><div class="step rv d1"><h3>Open it anyway</h3><p>The app is not notarized by Apple yet, so macOS blocks it the first time. Click Done, go to System Settings → Privacy &amp; Security, scroll down and click <b>Open Anyway</b>.</p></div><div class="step rv d2"><h3>Allow real usage</h3><p>Turn on Swipeless in System Settings → Privacy &amp; Security → <b>Full Disk Access</b>, then quit and reopen it. On the iPhone, <i>Share Across Devices</i> needs to be on.</p></div><div class="step rv d3"><h3>Connect and apply</h3><p>Plug in the iPhone with a USB data cable and tap Trust. Click <b>Ler iPhone</b> (read iPhone), arrange, and when you&rsquo;re ready, <b>Aplicar no iPhone</b> (apply).</p></div></div>
+  </div>
+</section>
+
+<section id="limits" aria-labelledby="l-h">
+  <div class="wrap">
+    <div class="head rv"><span class="kicker">Limits</span><h2 id="l-h">What&rsquo;s tested, and what isn&rsquo;t yet.</h2><p>This is version 0.1.0. Better to know before you plug in the cable.</p></div>
+    <div class="limits">
+      <div class="limit ok rv"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg></span><b>Tested on an iPhone 17 Pro</b><p>With iOS 27.2.1: read, apply and restore. Made on macOS.</p></div>
+      <div class="limit warn rv d1"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8v5M12 16.5v.01"/><circle cx="12" cy="12" r="9"/></svg></span><b>iPhone Duo not tested yet</b><p>It works in demo mode, with the grid estimated from the screen size. It still needs testing on real hardware.</p></div>
+      <div class="limit rv"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h9M8.5 5v-1.5M6 5c.6 3.5 3 6.5 6 8M11 5c-.8 3.6-3.4 7-7 9M13 20l4-9 4 9M14.3 17h5.4"/></svg></span><b>Interface in Portuguese</b><p>For now, the app is only in Brazilian Portuguese. An English translation is welcome.</p></div>
+      <div class="limit rv d1"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="2.5" width="14" height="19" rx="3"/><path d="M9.5 9.5l5 5M14.5 9.5l-5 5"/></svg></span><b>Removing an app from the Home Screen doesn&rsquo;t work over USB</b><p>The service only reads and writes the whole layout, and iOS puts back any app that is missing. Do it on the iPhone: touch and hold the app → Remove App → Remove from Home Screen.</p></div>
+      <div class="limit rv"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 14v6M14 17h6"/></svg></span><b>App Library apps go to the end</b><p>When a layout is written, iOS adds every app that was only in the App Library to the end of the Home Screen. Swipeless lists them after applying.</p></div>
+      <div class="limit rv d1"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h10M4 17h13"/></svg></span><b>No gaps between apps</b><p>iOS packs icons in reading order, so gaps between apps are not kept.</p></div>
+      <div class="limit rv"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></span><b>Screen Time may change</b><p>The format is private and may change with macOS or iOS updates. Without access to it, you can import usage as a JSON.</p></div>
+      <div class="limit rv d1"><span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/></svg></span><b>Apple silicon Macs only</b><p>The .dmg needs a Mac with M1 or later.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="open-source" aria-labelledby="o-h">
+  <div class="wrap">
+    <div class="oss rv">
+      <div>
+        <span class="kicker">Open source</span>
+        <h2 id="o-h">Read the code, run it, change it.</h2>
+        <p>Swipeless is MIT licensed. It&rsquo;s all on GitHub.</p>
+        <ul><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>The demo runs on Python 3.10+, with no dependencies</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Plain HTML, CSS and JavaScript, with no build step</span></li><li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><span>Contributions welcome, especially an English translation of the interface and tests on iPad and iPhone Duo</span></li></ul>
+        <div class="ctas">
+          <a class="btn btn-primary" href="https://github.com/rafabittt/swipeless"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 .5a11.5 11.5 0 0 0-3.64 22.41c.58.1.79-.25.79-.56v-2c-3.2.7-3.88-1.37-3.88-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.09-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.8 1.19 1.83 1.19 3.09 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 12 .5z"/></svg>View on GitHub<span class="stars" data-stars hidden><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="width:14px;height:14px"><path d="M12 2.5l2.9 6.1 6.6.8-4.9 4.5 1.3 6.6L12 17.3 6.1 20.5l1.3-6.6L2.5 9.4l6.6-.8z"/></svg><b></b></span></a>
+          <a class="btn btn-ghost" href="https://github.com/rafabittt/swipeless/releases/latest" data-dl>Download</a>
+        </div>
+      </div>
+      <div class="code-card" aria-label="Run from source"><span class="c"># demo iPhone, no dependencies</span>
+<span class="p">$</span> git clone https://github.com/rafabittt/swipeless
+<span class="p">$</span> cd swipeless
+<span class="p">$</span> python3 server.py
+
+<span class="c"># with your own iPhone over USB</span>
+<span class="p">$</span> uv run --with pymobiledevice3 python server.py</div>
+    </div>
+  </div>
+</section>
+
+<section aria-labelledby="faq-h">
+  <div class="wrap faq">
+    <div class="head center"><span class="kicker">Questions</span><h2 id="faq-h">Frequently asked questions</h2></div>
+    <details><summary>Is Swipeless free?</summary><p>Yes. It is open source under the MIT license, and the download is on <a href="https://github.com/rafabittt/swipeless/releases/latest">GitHub Releases</a>.</p></details><details><summary>What do I need?</summary><p>A Mac with Apple silicon (M1 or later), your iPhone and a USB data cable. The first time you connect, tap Trust on the iPhone.</p></details><details><summary>Does it change anything on my iPhone without asking?</summary><p>No. Everything you do stays in a draft on your Mac. The iPhone only changes when you click Aplicar no iPhone (apply), and the current layout is backed up first to ~/.swipeless/backups.</p></details><details><summary>Why does macOS block the app the first time?</summary><p>The app is not notarized by Apple yet. Click Done, go to System Settings → Privacy & Security, scroll down and click Open Anyway next to Swipeless. You only need to do this once.</p></details><details><summary>Why does it ask for Full Disk Access?</summary><p>To read the Screen Time data your iPhone syncs to the Mac (last 30 days). It is read only, and nothing leaves your Mac. Share Across Devices needs to be on, on the iPhone.</p></details><details><summary>How are swipes estimated?</summary><p>Swipeless replays your usage on the layout: each app opened from the Home Screen costs the pages you would swipe through to reach it. The Dock costs no swipes. The count compares the layout read from the iPhone with the current one.</p></details><details><summary>Does it work with the iPhone Duo?</summary><p>The grid comes from the device when it is read, so the Duo works closed or open, each with the grid it reports. It is untested on real hardware; in the demo, the Duo grid is estimated from the screen size.</p></details><details><summary>Is the app in English?</summary><p>Not yet. The interface is in Brazilian Portuguese for now. An English translation is welcome on <a href="https://github.com/rafabittt/swipeless">GitHub</a>.</p></details>
+  </div>
+</section>
+
+<section class="final" aria-labelledby="c-h">
+  <div class="wrap">
+    <img class="icon" src="../assets/icon-512.png" alt="" width="112" height="112" loading="lazy">
+    <h2 id="c-h">Fewer swipes, starting today.</h2>
+    <p>Free, open source and MIT licensed.</p>
+    <div class="ctas">
+      <a class="btn btn-primary" href="https://github.com/rafabittt/swipeless/releases/latest" data-dl><svg class="apple" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.37 12.8c-.02-2.2 1.8-3.26 1.88-3.31-1.03-1.5-2.62-1.7-3.18-1.73-1.35-.14-2.64.8-3.33.8-.69 0-1.74-.78-2.87-.76-1.47.02-2.83.86-3.59 2.18-1.53 2.66-.39 6.6 1.1 8.76.73 1.06 1.6 2.24 2.73 2.2 1.1-.04 1.51-.71 2.84-.71 1.32 0 1.7.71 2.86.69 1.18-.02 1.93-1.07 2.65-2.14.84-1.23 1.18-2.42 1.2-2.48-.03-.01-2.3-.88-2.32-3.5zM14.2 6.33c.6-.73 1.01-1.75.9-2.76-.87.04-1.92.58-2.54 1.31-.56.64-1.05 1.67-.92 2.66.97.08 1.96-.49 2.56-1.21z"/></svg>Download for Mac</a>
+      <a class="btn btn-ghost" href="https://github.com/rafabittt/swipeless">GitHub</a>
+    </div>
+    <p class="meta">Version <span data-version>0.1.0</span> · <span data-size>78.4 MB</span> · Apple silicon (M1 or later)</p>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap foot"><span>Made by Rafael Bittencourt. Not affiliated with Apple. iPhone is a trademark of Apple Inc.</span><nav aria-label="Footer"><a href="https://github.com/rafabittt/swipeless">GitHub</a><a href="https://github.com/rafabittt/swipeless/releases">Releases</a><a href="https://github.com/rafabittt/swipeless/issues">Issues</a><a href="https://github.com/rafabittt/swipeless/blob/main/LICENSE">License</a><a href="../" hreflang="pt-BR" lang="pt-BR">Português</a></nav></div>
+  <div class="giant" aria-hidden="true">Swipeless</div>
+</footer>
+<script src="../assets/site.js" defer></script>
+</body>
+</html>

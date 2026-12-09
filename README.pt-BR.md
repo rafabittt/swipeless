@@ -5,6 +5,8 @@ economiza e mande o layout novo para o iPhone pelo cabo quando quiser.
 
 ![Swipeless com o iPhone de demonstração](docs/screenshot.png)
 
+**Site:** [rafabittt.github.io/swipeless](https://rafabittt.github.io/swipeless/), com uma Tela de Início de brinquedo para testar no navegador.
+
 [Read in English](README.md)
 
 ## Baixar
