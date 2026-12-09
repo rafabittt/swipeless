@@ -84,6 +84,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
   transition: background 160ms, border-color 160ms, transform 120ms, opacity 160ms;
 }
 .btn:active { transform: scale(0.97); }
+a.btn { color: inherit; text-decoration: none; }
 .btn:disabled { opacity: 0.38; pointer-events: none; }
 .btn.ghost { border-color: var(--line-2); background: var(--panel); }
 .btn.ghost:hover { border-color: var(--ink-3); }

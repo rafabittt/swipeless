@@ -1305,6 +1305,59 @@ curl -X PUT ${origin}/api/draft -H 'Content-Type: application/json' \\
   }));
 };
 
+// ---------------------------------------------------------------- estrela no GitHub
+// No máximo uma vez por dia, nunca no primeiro dia de uso, e para de vez quando a pessoa
+// toca em "Dar uma estrela" ou "Já dei" (o Swipeless não tem como saber se ela deu a
+// estrela: isso pediria o login dela no GitHub). Mesmas regras do Legroom.
+// ?star-prompt no endereço mostra agora, ignorando as regras (para testar).
+
+const REPO = "https://github.com/rafabittt/swipeless";
+const STAR_KEY = "swipeless:starPrompt";
+const starForced = new URLSearchParams(location.search).has("star-prompt");
+let starShownThisRun = false;
+
+function starState() {
+  try { return JSON.parse(localStorage.getItem(STAR_KEY)) || {}; } catch { return {}; }
+}
+function saveStar(st) {
+  try { localStorage.setItem(STAR_KEY, JSON.stringify(st)); } catch {}
+}
+const sameDay = (a, b) => new Date(a).toDateString() === new Date(b).toDateString();
+
+function starDue(now = Date.now()) {
+  if (starForced) return !starShownThisRun;
+  const st = starState();
+  if (st.done) return false;
+  if (!st.firstSeen) { saveStar({ ...st, firstSeen: now }); return false; }
+  if (sameDay(st.firstSeen, now)) return false;
+  if (st.lastShown && sameDay(st.lastShown, now)) return false;
+  return true;
+}
+
+function starPromptIfDue() {
+  if (!starDue()) return;
+  // um instante depois de abrir, e nunca por cima de outra janela ou no meio de um arraste
+  setTimeout(() => {
+    if (!starDue() || document.hidden || drag || lasso || $("dialog[open]")) return;
+    starShownThisRun = true;
+    saveStar({ ...starState(), lastShown: Date.now() });
+    const d = modal(`
+      <div class="sheet-body">
+        <h3>Curtindo o Swipeless?</h3>
+        <p>O Swipeless é grátis e de código aberto. Uma estrela no GitHub ajuda mais gente a encontrá-lo.</p>
+      </div>
+      <div class="sheet-actions">
+        <button class="btn ghost" type="button" data-star="done">Já dei</button>
+        <button class="btn ghost" type="button" data-star="later">Agora não</button>
+        <a class="btn primary" href="${REPO}" target="_blank" rel="noopener" data-star="star" autofocus>Dar uma estrela no GitHub</a>
+      </div>`);
+    d.querySelectorAll("[data-star]").forEach((el) => (el.onclick = () => {
+      if (el.dataset.star !== "later") saveStar({ ...starState(), done: true });
+      d.close();
+    }));
+  }, 1500);
+}
+
 // ---------------------------------------------------------------- início
 
 load();
@@ -1316,3 +1369,6 @@ fetch("/api/status").then((r) => r.ok && r.json()).then((st) => {
   pushDraft();
   setInterval(pollDraft, 1500);
 }).catch(() => {});
+starPromptIfDue();
+// também quando a pessoa volta ao Swipeless depois de um tempo em outro app
+document.addEventListener("visibilitychange", () => { if (!document.hidden) starPromptIfDue(); });
