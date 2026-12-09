@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swipeless</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317150F'/%3E%3Cpath d='M9 21c4 0 4-10 8-10s3 10 7 10' stroke='%23FF4D17' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M8 21c4 0 4-10 8-10s4 10 8 10"/></svg>
+      <span class="brand-name">Swipeless</span>
+    </div>
+    <button class="device-pill" id="devicePill" type="button">
+      <span class="dot"></span><span id="deviceLabel">Carregando…</span>
+    </button>
+    <div class="top-actions">
+      <button class="btn ghost" id="readBtn" type="button">Ler iPhone</button>
+      <span class="sep"></span>
+      <button class="btn icon" id="undoBtn" type="button" title="Desfazer (⌘Z)" aria-label="Desfazer">
+        <svg viewBox="0 0 20 20"><path d="M7.5 5 3.5 9l4 4M4 9h8a4.5 4.5 0 0 1 0 9h-2"/></svg>
+      </button>
+      <button class="btn icon" id="redoBtn" type="button" title="Refazer (⇧⌘Z)" aria-label="Refazer">
+        <svg viewBox="0 0 20 20"><path d="m12.5 5 4 4-4 4M16 9H8a4.5 4.5 0 0 0 0 9h2"/></svg>
+      </button>
+      <button class="btn ghost" id="resetBtn" type="button">Voltar ao início</button>
+      <button class="btn accent" id="applyBtn" type="button">Aplicar no iPhone</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="work">
+      <form class="ask" id="askForm" autocomplete="off">
+        <svg class="ask-icon" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.5l1.6 4.4 4.4 1.6-4.4 1.6L10 14.5l-1.6-4.4L4 8.5l4.4-1.6z"/></svg>
+        <input id="askInput" placeholder="Diga como quer organizar: “pastas por tipo”, “ordem alfabética”, “mais usados na página 1”…" aria-label="Pedido de organização">
+        <button class="btn accent small" type="submit">Organizar</button>
+      </form>
+      <div class="chips" id="chips"></div>
+
+      <div class="canvas-wrap">
+        <div class="canvas" id="canvas"></div>
+      </div>
+
+      <section class="bank" id="bank" data-drop="bank">
+        <header class="bank-head">
+          <h2>Banco de Apps</h2>
+          <span class="count" id="bankCount">0</span>
+          <p class="hint" id="bankHint">Solte aqui o que ainda não tem lugar. O Aplicar só libera com o banco vazio.</p>
+        </header>
+        <div class="bank-grid" id="bankGrid"></div>
+      </section>
+    </section>
+
+    <aside class="panel">
+      <section class="card">
+        <header class="card-head">
+          <h2>Swipes estimados</h2>
+          <span class="meta" id="usageRange">últimos 30 dias</span>
+        </header>
+        <div class="bars">
+          <div class="bar-col">
+            <span class="bar-num mono" id="numInitial">–</span>
+            <div class="bar-track"><div class="bar initial" id="barInitial"></div></div>
+            <span class="bar-label">Leitura inicial</span>
+          </div>
+          <div class="bar-col">
+            <span class="bar-num mono" id="numCurrent">–</span>
+            <div class="bar-track"><div class="bar current" id="barCurrent"></div></div>
+            <span class="bar-label">Layout atual</span>
+          </div>
+        </div>
+        <p class="delta" id="delta">&nbsp;</p>
+        <div class="sync">
+          <button class="btn ghost wide" id="syncBtn" type="button"><span class="sync-ico" aria-hidden="true">↻</span>Sincronizar uso do iPhone</button>
+          <p class="sync-meta" id="syncMeta"></p>
+        </div>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <h2>Otimizar</h2>
+          <button class="info" type="button" id="infoBtn" aria-label="Como funciona">?</button>
+        </header>
+        <div class="seg" role="tablist" id="modeSeg">
+          <button type="button" role="tab" data-mode="preserve" aria-selected="true">Manter páginas</button>
+          <button type="button" role="tab" data-mode="total" aria-selected="false">Eficiência total</button>
+        </div>
+        <p class="mode-desc" id="modeDesc"></p>
+        <button class="btn primary wide" id="optimizeBtn" type="button">
+          Otimizar layout
+          <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10h11m-4-4 4 4-4 4"/></svg>
+        </button>
+      </section>
+
+      <section class="card">
+        <header class="card-head"><h2>Arrumação rápida</h2></header>
+        <div class="quick">
+          <button type="button" class="quick-btn" data-action="az"><span class="qi">Az</span>Ordem alfabética</button>
+          <button type="button" class="quick-btn" data-action="type"><span class="qi">▦</span>Pastas por tipo</button>
+          <button type="button" class="quick-btn" data-action="color"><span class="qi rainbow"></span>Agrupar por cor</button>
+          <button type="button" class="quick-btn" data-action="unfold"><span class="qi">⇱</span>Tirar tudo das pastas</button>
+          <button type="button" class="quick-btn" data-action="library"><span class="qi">↓</span>Trazer apps da Biblioteca</button>
+        </div>
+      </section>
+
+      <section class="card grow">
+        <header class="card-head">
+          <h2>Mais abertos</h2>
+          <span class="meta">aberturas</span>
+        </header>
+        <ol class="top-apps" id="topApps"></ol>
+      </section>
+    </aside>
+  </main>
+
+  <div class="selection-bar" id="selectionBar" hidden>
+    <span id="selectionText"></span>
+    <button class="btn small ghost-dark" data-sel="folder" type="button">Criar pasta</button>
+    <button class="btn small ghost-dark" data-sel="bank" type="button">Mandar pro banco</button>
+    <button class="btn small ghost-dark" data-sel="cancel" type="button">Cancelar</button>
+  </div>
+
+  <div class="carry" id="carry" hidden></div>
+  <div class="marquee" id="marquee" hidden></div>
+
+  <div class="scrim" id="scrim" hidden></div>
+  <dialog class="sheet folder-sheet" id="folderSheet"></dialog>
+  <dialog class="sheet" id="modal"></dialog>
+
+  <div class="ctx" id="ctxMenu" role="menu" hidden></div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>

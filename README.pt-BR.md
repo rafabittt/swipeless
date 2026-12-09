@@ -1,0 +1,101 @@
+# Swipeless
+
+Organize a Tela de Início do iPhone numa tela grande, veja quantos swipes você
+economiza e mande o layout novo para o iPhone pelo cabo quando quiser.
+
+![Swipeless com o iPhone de demonstração](docs/screenshot.png)
+
+[Read in English](README.md)
+
+## Rodar
+
+```bash
+python3 server.py
+```
+
+Abre `http://127.0.0.1:5178` com um iPhone de demonstração (uso simulado de 30 dias).
+Sem dependências.
+
+Com um iPhone de verdade (cabo USB de dados, toque em Confiar):
+
+```bash
+uv run --with pymobiledevice3 python server.py
+```
+
+Depois clique em **Ler iPhone**. Nada muda no aparelho até **Aplicar no iPhone**, e o
+layout atual é salvo antes em `~/.swipeless/backups/`.
+
+## O que dá para fazer
+
+- Arrastar apps, pastas e widgets entre páginas, Dock e **Banco de Apps** (troca de lugar ao soltar em cima).
+- **Selecionar vários**: arraste um laço em volta, depois clique onde devem ir (ou arraste o grupo).
+  Shift/⌘-clique adiciona à seleção. Delete manda para o banco.
+- **Pastas**: solte um app sobre uma pasta para pôr dentro; segure ⌥ ao soltar sobre um app para criar
+  uma pasta; ou selecione vários e clique em Criar pasta. Clique duas vezes para abrir, renomear, reordenar.
+- **Páginas**: nova, apagar (itens vão para o banco), mover, renomear.
+- **Clique direito** em app, pasta ou página: selecionar, criar pasta, mandar para o Banco,
+  desfazer pasta, renomear, mover ou apagar página.
+- **Ícones reais**: lidos do seu iPhone. No iPhone de demonstração vêm da App Store (busca pública
+  por bundle id, só para os apps da demo; ficam em `~/.swipeless/icons/store`). Sem internet, cada
+  app vira um ladrilho com cor e glifo.
+- **Arrumação rápida**: ordem alfabética, agrupar por cor, pastas por tipo, **tirar tudo das pastas**
+  (cada app ocupa o lugar da pasta, na ordem; pastas do Dock vão para o fim das páginas).
+- **Trazer apps da Biblioteca**: grava o layout (mesmo sem mudanças) para o iOS pôr na Tela de Início
+  todos os apps que estão só na Biblioteca de Apps. Depois de gravar, o Swipeless lê o iPhone de novo e
+  lista o que veio, para você arrumar.
+- **Otimizar** pelo uso: *Manter páginas* (só reordena) ou *Eficiência total*.
+- **Swipes estimados**: leitura inicial × layout atual.
+- **Uso real do iPhone**: *Sincronizar uso do iPhone* lê, no Mac, o Tempo de Uso que o iPhone
+  sincroniza (últimos 30 dias, na ordem). Conta só as aberturas pela Tela de Início, que são as que custam swipe. Precisa de *Compartilhar entre dispositivos*
+  ligado no iPhone e de Acesso Total ao Disco para o app que abre o Swipeless (ex.: Terminal,
+  com `sh ~/.swipeless/run.sh`). Só lê; nada sai do Mac. Detalhes em `usage.py`.
+- **Pedido em texto** ("pastas por tipo", "mais usados na página 1"…) e uma **API para agentes**
+  (Claude Code, Codex) em `AGENTS.md`.
+- Desfazer/Refazer (⌘Z / ⇧⌘Z), Voltar ao início, Exportar JSON, Importar uso (.json).
+
+## Privacidade e segurança
+
+- Tudo roda no seu Mac, em `127.0.0.1`. Seus apps, layout e uso não saem dele. O único pedido
+  para fora é a busca pública da App Store pelos ícones dos apps da demonstração.
+- O servidor recusa pedidos vindos de outros sites abertos no navegador.
+- Todo Aplicar salva um backup antes. Para restaurar:
+
+  ```bash
+  curl -s http://127.0.0.1:5178/api/backups
+  curl -s -X POST http://127.0.0.1:5178/api/restore -H 'Content-Type: application/json' -d '{"name": "2026-12-08_18-42-39.plist"}'
+  ```
+
+## Limites
+
+- A escrita no iPhone (`setIconState`) foi testada num aparelho real (iOS 27.2.1): aplicar e
+  restaurar o backup funcionam. O iOS empacota os ícones em ordem: lacunas entre apps não são mantidas.
+- **Ao gravar, o iOS coloca na Tela de Início os apps que estavam só na Biblioteca de Apps.**
+  Eles entram no fim, depois do layout enviado, e o Swipeless lista quais foram. Para devolvê-los,
+  segure cada um → Remover App → Remover da Tela de Início. Restaurar o backup não resolve isso.
+- **Tirar um app da Tela de Início não dá pelo cabo.** O serviço do SpringBoard só lê e grava o
+  layout inteiro; não tem comando de "Remover da Tela de Início". Mandar o layout sem o app não
+  adianta: no iPhone testado o iOS o pôs de volta (Dicas e Starbucks), mesmo com *Apps Recém-Baixados*
+  em *Somente Biblioteca de Apps*. Só no iPhone: segurar o app → Remover App → Remover da Tela de Início.
+- O uso real foi conferido com um iPhone no iOS 27.2.1. Se a Apple mudar o formato, o leitor tenta
+  descobrir os campos pelos dados. Sem acesso ao Tempo de Uso, dá para importar um JSON
+  (`{"com.burbn.instagram": 812, ...}` ou uma lista de aberturas).
+- A grade vem do próprio aparelho na leitura (colunas, linhas, Dock e pastas), então o iPhone Duo
+  funciona fechado ou aberto, cada um com a grade que ele informar. O desenho segue as telas do
+  Duo nos perfis do Xcode (fechado 466 × 678 pt com a dobradiça à esquerda, aberto 669 × 951 pt
+  com a dobra no meio). Na demonstração dá para ver o Duo, com a grade estimada pelo tamanho da tela.
+  Ainda não foi testado num Duo de verdade.
+
+## Arquivos
+
+```
+server.py      servidor (stdlib), API de rascunho e validação
+device.py      ponte com o iPhone via pymobiledevice3 (opcional)
+web/engine.js  regras do layout, edição, arrumações, otimização e swipes
+web/app.js     interface: arrastar, laço, pastas, painel, modais
+web/demo.js    iPhone de demonstração
+usage.py       uso real: Tempo de Uso que o iPhone sincroniza com o Mac (só leitura)
+```
+
+## Licença
+
+[MIT](LICENSE). Sem vínculo com a Apple. iPhone é marca registrada da Apple Inc.
