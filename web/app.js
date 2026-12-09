@@ -20,7 +20,7 @@ const S = {
   undo: [], redo: [],
   selection: new Set(),
   openFolder: null,
-  server: false, serverRev: 0,
+  server: false, serverRev: 0, app: false,
   shown: { initial: 0, current: 0 },
 };
 
@@ -370,7 +370,7 @@ async function syncUsage() {
   try {
     const res = await fetch(`/api/usage${S.device?.build ? `?build=${encodeURIComponent(S.device.build)}` : ""}`);
     const data = await res.json().catch(() => ({}));
-    if (data.needsAccess) return showUsageAccess(data.host);
+    if (data.needsAccess) return showUsageAccess(data.host, data.app);
     if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
     const byBundle = new Map(Object.values(S.items).filter((i) => i.bundleId).map((i) => [i.bundleId, i.id]));
     const events = data.events.map((e) => (S.items[e] ? e : byBundle.get(e))).filter(Boolean);
@@ -388,7 +388,7 @@ async function syncUsage() {
   }
 }
 
-function showUsageAccess(host) {
+function showUsageAccess(host, inApp = S.app) {
   const app = host || "Terminal";
   const d = modal(`
     <div class="sheet-body">
@@ -396,12 +396,16 @@ function showUsageAccess(host) {
       <p>O iPhone manda para o Mac quais apps você abre e quando. O macOS só deixa ler isso com <b>Acesso Total ao Disco</b>. O Swipeless só lê: nada é gravado e nada sai do seu Mac.</p>
       <ol class="steps">
         <li>Clique em <b>Abrir Ajustes</b> e ligue o <b>${esc(app)}</b> na lista (use + se ele não estiver lá).</li>
-        ${host
+        ${inApp
+          ? `<li>Feche o Swipeless (⌘Q) e abra de novo.</li>
+             <li>Clique em <b>Sincronizar uso do iPhone</b> de novo.</li>
+      </ol>`
+          : `${host
           ? `<li>Feche o ${esc(app)} por completo (⌘Q), abra de novo e rode o Swipeless outra vez:</li>`
           : `<li>Abra o Swipeless pelo Terminal, para ele herdar o acesso:</li>`}
       </ol>
       <pre>sh ~/.swipeless/run.sh</pre>
-      <ol class="steps" start="3"><li>Clique em <b>Sincronizar uso do iPhone</b> de novo.</li></ol>
+      <ol class="steps" start="3"><li>Clique em <b>Sincronizar uso do iPhone</b> de novo.</li></ol>`}
       <p class="muted">No iPhone, deixe ligado Ajustes → Tempo de Uso → Compartilhar entre dispositivos.</p>
     </div>
     <div class="sheet-actions">
@@ -1104,9 +1108,9 @@ function showConnectHelp(reason) {
       <ol class="steps">
         <li>Ligue o iPhone no Mac com um cabo USB <b>de dados</b>.</li>
         <li>Desbloqueie e toque em <b>Confiar neste computador</b>.</li>
-        <li>Rode o Swipeless com a ponte do iPhone:</li>
+        ${S.app ? "" : `<li>Rode o Swipeless com a ponte do iPhone:</li>`}
       </ol>
-      <pre>uv run --with pymobiledevice3 python server.py</pre>
+      ${S.app ? "" : `<pre>uv run --with pymobiledevice3 python server.py</pre>`}
       <p>Nada muda no iPhone até você clicar em Aplicar, e o layout atual é salvo antes.</p>
     </div>
     <div class="sheet-actions">
@@ -1308,6 +1312,7 @@ render();
 fetch("/api/status").then((r) => r.ok && r.json()).then((st) => {
   if (!st) return;
   S.server = true;
+  S.app = !!st.app;
   pushDraft();
   setInterval(pollDraft, 1500);
 }).catch(() => {});

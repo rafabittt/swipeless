@@ -29,9 +29,11 @@ from urllib.request import urlopen
 import device
 import usage
 
-ROOT = Path(__file__).resolve().parent
-WEB = ROOT / "web"
+# No app de Mac (PyInstaller) os arquivos ficam em sys._MEIPASS; rodando pelo código, ao lado deste arquivo.
+ROOT = Path(getattr(sys, "_MEIPASS", Path(__file__).parent)).resolve()
+WEB = (ROOT / "web").resolve()
 PORT = next((int(a) for a in sys.argv[1:] if a.isdigit()), 5178)
+APP_MODE = False  # True quando roda dentro do Swipeless.app (app.py)
 
 
 # Rascunho compartilhado entre a interface e agentes.
@@ -202,7 +204,7 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(HTTPStatus.FORBIDDEN)
         path = urlparse(self.path).path
         if path == "/api/status":
-            return self.send_json(device.status())
+            return self.send_json({**device.status(), "app": APP_MODE})
         if path == "/api/backups":
             return self.send_json({"backups": device.backups()})
         if path == "/api/draft":
@@ -216,7 +218,7 @@ class Handler(BaseHTTPRequestHandler):
                 build = (parse_qs(urlparse(self.path).query).get("build") or [None])[0]
                 return self.send_json(usage.read(build=build))
             except usage.NeedsAccess as e:
-                return self.fail(str(e), HTTPStatus.FORBIDDEN, needsAccess=True, host=terminal_host())
+                return self.fail(str(e), HTTPStatus.FORBIDDEN, needsAccess=True, host=terminal_host(), app=APP_MODE)
             except usage.UsageError as e:
                 return self.fail(str(e), HTTPStatus.NOT_FOUND)
         if path.startswith("/icons/store/"):
@@ -287,7 +289,9 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def terminal_host() -> str | None:
-    """De qual terminal o servidor foi aberto (é esse app que precisa do Acesso Total ao Disco)."""
+    """Qual app precisa do Acesso Total ao Disco: o próprio Swipeless.app ou o terminal que abriu o servidor."""
+    if APP_MODE:
+        return "Swipeless"
     prog = os.environ.get("TERM_PROGRAM", "")
     return {"Apple_Terminal": "Terminal", "iTerm.app": "iTerm", "WarpTerminal": "Warp", "ghostty": "Ghostty"}.get(prog, prog or None)
 
@@ -309,17 +313,19 @@ def write_launcher() -> None:
         pass
 
 
-def main():
-    write_launcher()
-    for port in range(PORT, PORT + 10):
+def start(first_port: int = PORT) -> tuple[ThreadingHTTPServer, str]:
+    """Abre o servidor na primeira porta livre a partir de first_port."""
+    for port in range(first_port, first_port + 10):
         try:
-            server = ThreadingHTTPServer(("127.0.0.1", port), Handler)
-            break
+            return ThreadingHTTPServer(("127.0.0.1", port), Handler), f"http://127.0.0.1:{port}"
         except OSError:
             continue
-    else:
-        sys.exit(f"As portas {PORT} a {PORT + 9} estão ocupadas.")
-    url = f"http://127.0.0.1:{port}"
+    raise SystemExit(f"As portas {first_port} a {first_port + 9} estão ocupadas.")
+
+
+def main():
+    write_launcher()
+    server, url = start()
     bridge = "com ponte para iPhone" if device.AVAILABLE else "modo demo (sem pymobiledevice3)"
     print(f"Swipeless rodando em {url}  ·  {bridge}")
     if "--no-open" not in sys.argv:

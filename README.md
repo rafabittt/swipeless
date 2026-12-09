@@ -7,7 +7,19 @@ send the new layout to the phone over USB when you are ready.
 
 > The interface is in Brazilian Portuguese for now. [Leia em português](README.pt-BR.md).
 
-## Quick start
+## Download
+
+Get the `.dmg` from [Releases](https://github.com/rafabittt/swipeless/releases/latest), open it and drag **Swipeless** to Applications.
+Requires a Mac with Apple silicon (M1 or later).
+
+The app is not notarized by Apple yet, so macOS blocks it the first time. Click **Done**, then go
+to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to
+Swipeless. You only need to do this once.
+
+To sync real usage, turn on **Swipeless** in **System Settings → Privacy & Security → Full Disk
+Access**, then quit and reopen it.
+
+## Run from source
 
 Try it with the demo iPhone (Python 3.10+, no dependencies):
 
@@ -56,6 +68,9 @@ Click **Ler iPhone** (read iPhone). Nothing changes on the phone until you click
   Without it the app runs in demo mode.
 - `usage.py` reads the Screen Time events that the iPhone syncs to the Mac. Read only.
 - `server.py` is a standard-library HTTP server with the draft API and layout validation.
+- `app.py` runs the same server inside a native window (pywebview). `scripts/build-mac.sh`
+  packages it with PyInstaller into `Swipeless.app` and a `.dmg`; it only needs
+  [uv](https://docs.astral.sh/uv/).
 - `web/` is plain HTML, CSS and ES modules with no build step. `engine.js` holds the layout
   rules, arrangements, optimizer and swipe model; `app.js` the interface.
 
