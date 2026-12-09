@@ -7,7 +7,22 @@ economiza e mande o layout novo para o iPhone pelo cabo quando quiser.
 
 [Read in English](README.md)
 
-## Rodar
+## Baixar
+
+Baixe o `.dmg` em [Releases](https://github.com/rafabittt/swipeless/releases/latest), abra e arraste o **Swipeless** para Aplicativos.
+Precisa de um Mac com Apple silicon (M1 ou mais novo).
+
+O app ainda não é autenticado pela Apple, então o macOS bloqueia na primeira vez. Clique em
+**OK**, vá em **Ajustes do Sistema → Privacidade e Segurança**, role até o fim e clique em
+**Abrir Mesmo Assim** ao lado do Swipeless. Só precisa fazer isso uma vez.
+
+Para sincronizar o uso real, ligue o **Swipeless** em **Ajustes do Sistema → Privacidade e
+Segurança → Acesso Total ao Disco**, depois feche e abra o app de novo.
+
+Para gerar o app a partir do código: `sh scripts/build-mac.sh 0.1.0` (só precisa do
+[uv](https://docs.astral.sh/uv/)).
+
+## Rodar pelo código
 
 ```bash
 python3 server.py
@@ -93,6 +108,8 @@ device.py      ponte com o iPhone via pymobiledevice3 (opcional)
 web/engine.js  regras do layout, edição, arrumações, otimização e swipes
 web/app.js     interface: arrastar, laço, pastas, painel, modais
 web/demo.js    iPhone de demonstração
+app.py         o mesmo servidor numa janela própria (app de Mac)
+scripts/       build-mac.sh: gera o Swipeless.app e o .dmg
 usage.py       uso real: Tempo de Uso que o iPhone sincroniza com o Mac (só leitura)
 ```
 

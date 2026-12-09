@@ -5,3 +5,5 @@ __pycache__/
 *.plist
 *.log
 .env
+build/
+dist/
