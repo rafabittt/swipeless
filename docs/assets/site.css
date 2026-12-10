@@ -153,7 +153,7 @@ section { padding: 130px 0 0; position: relative; }
 /* ---------- toy: a Tela de Início de mentira ---------- */
 .toy { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 18px; align-items: stretch; }
 .toy-stage { border-radius: var(--radius); border: 1px solid var(--line); background-color: var(--paper-2); padding: 26px 0 22px; overflow: hidden; position: relative; }
-.phones { display: flex; gap: 22px; overflow-x: auto; padding: 4px 26px 10px; scroll-snap-type: x mandatory; scrollbar-width: thin; justify-content: safe center; }
+.phones { display: flex; gap: 16px; overflow-x: auto; padding: 4px 18px 10px; scroll-snap-type: x mandatory; scrollbar-width: thin; justify-content: safe center; }
 .tphone { --t: 40px; flex: none; scroll-snap-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .tphone header { font: 700 14px/1 var(--font-display); letter-spacing: -.01em; align-self: flex-start; display: flex; gap: 7px; align-items: baseline; padding-left: 4px; }
 .tphone header small { font: 500 11px var(--font-mono); color: var(--ink-2); }
@@ -181,6 +181,7 @@ section { padding: 130px 0 0; position: relative; }
 }
 .tile .ic::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(255,255,255,.22), transparent 55%); }
 .tile .ic.light { color: #1c1b18; }
+.tile .ic svg { width: 58%; height: 58%; position: relative; z-index: 1; }
 .tile .lb { max-width: 54px; font: 500 9px/1.1 var(--font-ui); color: #fff; text-shadow: 0 1px 2px rgba(0,0,0,.5); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (hover: hover) { .tile:hover .ic { transform: translateY(-1px) scale(1.05); } }
 .tile.sel .ic { box-shadow: 0 0 0 2.5px var(--accent), 0 0 0 5px rgba(255,255,255,.85); transform: translateY(-2px) scale(1.06); }
@@ -227,6 +228,11 @@ section { padding: 130px 0 0; position: relative; }
 .qi { width: 24px; height: 24px; border-radius: 7px; background: var(--ink); color: var(--paper); display: grid; place-items: center; font: 700 11px var(--font-display); flex: none; }
 .qi.rainbow { background: conic-gradient(#ff4d17, #ffc400, #2bd46a, #1aa3ff, #7b4dff, #ff3ea5, #ff4d17); }
 .qi.hot { background: var(--accent); }
+.tpager { display: flex; justify-content: center; gap: 8px; margin-top: 12px; }
+.tpager[hidden] { display: none; }
+.tpager i { width: 7px; height: 7px; border-radius: 50%; background: var(--line-2); transition: background .25s, width .25s var(--ease); }
+.tpager i.on { width: 20px; border-radius: 99px; background: var(--ink); }
+.phones.over:not(.end) { -webkit-mask-image: linear-gradient(90deg, #000 82%, transparent); mask-image: linear-gradient(90deg, #000 82%, transparent); }
 .toy-note { color: var(--ink-2); font-size: 13px; text-align: center; margin-top: 16px; padding: 0 20px; }
 .toy-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
@@ -300,7 +306,7 @@ section { padding: 130px 0 0; position: relative; }
 
 /* ---------- segurança (palavras acendem no scroll) ---------- */
 .manifesto { font-size: clamp(30px, 4.6vw, 54px); line-height: 1.1; letter-spacing: -.035em; font-weight: 800; max-width: 1000px; margin-top: 18px; }
-.js .manifesto .w { color: rgba(23, 21, 15, .14); transition: color .25s; }
+.js .manifesto .w { color: rgba(23, 21, 15, .5); transition: color .25s; }
 .manifesto .w.lit { color: var(--ink); }
 .manifesto .w.g.lit { color: var(--accent-ink); }
 .rules { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-top: 56px; }
@@ -403,6 +409,10 @@ footer { margin-top: 150px; border-top: 1px solid var(--line-2); overflow: hidde
   .cell.duo { grid-template-columns: 1fr; padding-right: 26px; }
   .cell.duo .viz { margin: 0 -26px 0 0; }
   .tab { padding: 0 14px; }
+  .pan { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
+  .pan::-webkit-scrollbar { display: none; }
+  .pan.end { -webkit-mask-image: none; mask-image: none; }
+  .pan .screens { width: 200%; }
   .oss { border-radius: 24px; }
   .code-card { font-size: 12.5px; padding: 18px; }
   .final { padding-top: 110px; }

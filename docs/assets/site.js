@@ -108,11 +108,42 @@
       },
     };
 
+    // um símbolo simples por app (traço de 2px, cor do texto do ícone)
+    const c = (x, y, r) => `<circle cx="${x}" cy="${y}" r="${r}"/>`;
+    const p = (d) => `<path d="${d}"/>`;
+    const G = {
+      fotos: p("M3 18l5-6 4 4 3-3 6 5") + c(16, 8, 2), cam: p("M4 8h3l2-2h6l2 2h3v11H4z") + c(12, 13, 3.5),
+      mail: p("M3 6h18v12H3zM3 7l9 6 9-6"), social: p("M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"),
+      videos: `<path d="M9 7l8 5-8 5z" fill="currentColor"/>`, mapas: p("M12 21s-6-6-6-11a6 6 0 0 1 12 0c0 5-6 11-6 11z") + c(12, 10, 2),
+      banco: p("M4 10h16M6 10v7M10 10v7M14 10v7M18 10v7M3 20h18M12 4l8 4H4z"), comida: p("M5 3v5a2 2 0 0 0 4 0V3M7 10v11M17 21V3c-2 1.5-3 4-3 7s1 3 3 3"),
+      news: p("M4 5h16v14H4zM8 9h8M8 13h8M8 16h5"), taxi: p("M4 17v-5l2.5-5h11l2.5 5v5zM5 17v2M19 17v2M8 13.5h.01M16 13.5h.01"),
+      pod: p("M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"), agenda: p("M4 5h16v15H4zM4 10h16M8 3v4M16 3v4"),
+      notas: p("M5 4h14v16H5zM8 9h8M8 13h8M8 17h5"), clima: p("M7 18h10a4 4 0 0 0 0-8 5 5 0 0 0-9.6 1.5A3.3 3.3 0 0 0 7 18z"),
+      trab: p("M3 7h18v13H3zM9 7V4h6v3M3 12h18"), reun: p("M3 7h12v10H3zM15 11l6-3v8l-6-3"),
+      treino: p("M6 8v8M3 10v4M18 8v8M21 10v4M6 12h12"), livros: p("M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2 2 2 0 0 0 2 2h13"),
+      jogos: p("M7 8h10a4 4 0 0 1 4 4v2a3 3 0 0 1-5.4 1.8L15 15H9l-.6.8A3 3 0 0 1 3 14v-2a4 4 0 0 1 4-4zM8 10.5v3M6.5 12h3M15.5 11.5h.01M17.5 13h.01"),
+      xadrez: c(12, 6, 2.5) + p("M9.5 9.5h5l1 6.5h-7zM7 20h10l-1-4H8z"), trad: c(12, 12, 9) + p("M3 12h18M12 3c3 3.5 3 14.5 0 18M12 3c-3 3.5-3 14.5 0 18"),
+      arq: p("M3 6h6l2 2h10v11H3z"), senhas: c(8, 15, 4) + p("M11 12l8-8M16 7l2 2M14 9l2 2"),
+      relogio: c(12, 12, 8.5) + p("M12 7v5l3 2"), calc: p("M6 3h12v18H6zM9 7h6M9 12h.01M12 12h.01M15 12h.01M9 16h.01M12 16h.01M15 16h.01"),
+      lemb: p("M4 6l1.5 1.5L8 5M4 12l1.5 1.5L8 11M4 18l1.5 1.5L8 17M11 6h9M11 12h9M11 18h9"), viagem: p("M5 7h14v13H5zM9 7V4h6v3M9 11v5M15 11v5"),
+      voos: p("M21 3L3 11l7 3 3 7zM10 14L21 3"), loja: p("M5 8h14l-1 12H6zM9 8a3 3 0 0 1 6 0"),
+      cupons: p("M3 12V4h8l10 10-8 8zM7.5 7.5h.01"), saude: p("M3 12h4l2-4 3 8 2-4h7"),
+      meditar: p("M12 20c-5 0-8-3-8-8 5 0 8 3 8 8zm0 0c5 0 8-3 8-8-5 0-8 3-8 8zm0 0V10M12 10c-2-2-2-4.5 0-6.5 2 2 2 4.5 0 6.5"),
+      radio: p("M3 9h18v11H3zM7 9l10-5M7 14.5h4") + c(16, 14.5, 2.5), series: p("M3 5h18v12H3zM8 21h8M12 17v4"),
+      filmes: p("M4 10h16v10H4zM4 10l-.5-4 16-2 .5 4zM8.5 5.5l2 3.8M13.5 4.8l2 3.8"), forum: p("M4 5h16v11H9l-5 4z"),
+      docs: p("M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"), planilhas: p("M4 4h16v16H4zM4 10h16M4 15h16M10 4v16"),
+      invest: p("M3 17l6-6 4 4 8-8M15 7h6v6"), idiomas: p("M4 6h8M8 4v2M5 14c3-2 5-5 6-8M7 10c1 2 3 3.5 5 4.5M13 20l4-9 4 9M14.4 17h5.2"),
+      receitas: p("M7 14a4 4 0 0 1-.6-7.9A5 5 0 0 1 15.6 5 4 4 0 0 1 17 12.7V14zM7 14v5h10v-5"),
+      pets: c(6.5, 10, 1.6) + c(10, 6.5, 1.6) + c(14, 6.5, 1.6) + c(17.5, 10, 1.6) + p("M8 17.5c0-3 2-5.5 4-5.5s4 2.5 4 5.5c0 2-2 2.5-4 2.5s-4-.5-4-2.5z"),
+      tel: p("M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"),
+      nav: c(12, 12, 9) + p("M15.5 8.5l-2 5-5 2 2-5z"), chat: p("M4 19l1.4-4.1A8 8 0 1 1 9 18.6z"),
+      mus: p("M9 18V5l11-2v13") + c(6, 18, 3) + c(17, 16, 3),
+    };
     const phones = $("[data-phones]", toy);
     const tileEl = (id, color, label) => {
       const b = document.createElement("button");
       b.type = "button"; b.className = "tile"; b.dataset.id = id;
-      const glyph = label.slice(0, 2);
+      const glyph = G[id] ? `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${G[id]}</svg>` : label.slice(0, 2);
       b.innerHTML = `<span class="ic${lum(color) > .72 ? " light" : ""}" style="background:${color}" aria-hidden="true">${glyph}</span><span class="lb" aria-hidden="true">${label}</span>`;
       b.setAttribute("aria-label", label);
       return b;
@@ -129,6 +160,25 @@
       DOCK.forEach((d) => { const t = tileEl(d[0], d[3], pt ? d[1] : d[2]); t.disabled = true; t.tabIndex = -1; $(".tdock", ph).appendChild(t); });
       phones.appendChild(ph);
     }
+    // no celular só cabe uma página: pontinhos embaixo mostram que dá para arrastar
+    const pager = document.createElement("div");
+    pager.className = "tpager"; pager.setAttribute("aria-hidden", "true");
+    pager.innerHTML = Array.from({ length: PAGES }, () => "<i></i>").join("");
+    phones.after(pager);
+    const pdots = [...pager.children];
+    const paged = () => {
+      const over = phones.scrollWidth - phones.clientWidth > 4;
+      phones.classList.toggle("over", over);
+      pager.hidden = !over;
+      if (!over) return;
+      const max = phones.scrollWidth - phones.clientWidth, x = phones.scrollLeft;
+      const at = Math.round((x / max) * (PAGES - 1));
+      pdots.forEach((d, i) => d.classList.toggle("on", i === at));
+      phones.classList.toggle("end", x >= max - 4);
+    };
+    phones.addEventListener("scroll", paged, { passive: true });
+    addEventListener("resize", paged);
+    requestAnimationFrame(paged);
     const tiles = new Map(APPS.map((a) => [a[0], tileEl(a[0], a[3], name(a))]));
 
     let pos = ARR.messy();
@@ -307,6 +357,14 @@
       });
     });
     go(0);
+    // no celular o print fica em tamanho legível e dá para arrastar para o lado
+    const pan = $(".pan", show);
+    if (pan) {
+      const edge = () => pan.classList.toggle("end", pan.scrollLeft >= pan.scrollWidth - pan.clientWidth - 4);
+      pan.addEventListener("scroll", edge, { passive: true });
+      addEventListener("resize", edge);
+      edge();
+    }
   }
 
   // ---------- segurança: as palavras acendem no scroll ----------
