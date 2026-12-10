@@ -370,7 +370,7 @@ async function syncUsage() {
   try {
     const res = await fetch(`/api/usage${S.device?.build ? `?build=${encodeURIComponent(S.device.build)}` : ""}`);
     const data = await res.json().catch(() => ({}));
-    if (data.needsAccess) return showUsageAccess(data.host, data.app);
+    if (data.needsAccess) return showUsageAccess(data.host, data.app, data.partial ? data.folders : null);
     if (!res.ok || !data.ok) throw new Error(data.error || `HTTP ${res.status}`);
     const byBundle = new Map(Object.values(S.items).filter((i) => i.bundleId).map((i) => [i.bundleId, i.id]));
     const events = data.events.map((e) => (S.items[e] ? e : byBundle.get(e))).filter(Boolean);
@@ -388,14 +388,20 @@ async function syncUsage() {
   }
 }
 
-function showUsageAccess(host, inApp = S.app) {
+// `missing`: pastas que faltam quando o Acesso Total ao Disco foi dado só para algumas (macOS 27.3)
+function showUsageAccess(host, inApp = S.app, missing = null) {
   const app = host || "Terminal";
+  const partial = Array.isArray(missing) && missing.length > 0;
   const d = modal(`
     <div class="sheet-body">
       <h3>Liberar o Tempo de Uso</h3>
-      <p>O iPhone manda para o Mac quais apps você abre e quando. O macOS só deixa ler isso com <b>Acesso Total ao Disco</b>. O Swipeless só lê: nada é gravado e nada sai do seu Mac.</p>
+      ${partial
+        ? `<p>O <b>${esc(app)}</b> tem Acesso Total ao Disco só para algumas pastas, e o Tempo de Uso fica numa que não foi liberada: ${missing.map((f) => `<code>${esc(f)}</code>`).join(", ")}. O Swipeless só lê: nada é gravado e nada sai do seu Mac.</p>`
+        : `<p>O iPhone manda para o Mac quais apps você abre e quando. O macOS só deixa ler isso com <b>Acesso Total ao Disco</b>. O Swipeless só lê: nada é gravado e nada sai do seu Mac.</p>`}
       <ol class="steps">
-        <li>Clique em <b>Abrir Ajustes</b> e ligue o <b>${esc(app)}</b> na lista (use + se ele não estiver lá).</li>
+        ${partial
+          ? `<li>Clique em <b>Abrir Ajustes</b>, ache o <b>${esc(app)}</b> na lista e libere todas as pastas, ou inclua a pasta <code>~/Library/Biome</code>.</li>`
+          : `<li>Clique em <b>Abrir Ajustes</b> e ligue o <b>${esc(app)}</b> na lista (use + se ele não estiver lá).</li>`}
         ${inApp
           ? `<li>Feche o Swipeless (⌘Q) e abra de novo.</li>
              <li>Clique em <b>Sincronizar uso do iPhone</b> de novo.</li>
