@@ -22,7 +22,7 @@ O app ainda não é autenticado pela Apple, então o macOS bloqueia na primeira 
 Para sincronizar o uso real, ligue o **Swipeless** em **Ajustes do Sistema → Privacidade e
 Segurança → Acesso Total ao Disco**, depois feche e abra o app de novo.
 
-Para gerar o app a partir do código: `sh scripts/build-mac.sh 0.1.2` (só precisa do
+Para gerar o app a partir do código: `sh scripts/build-mac.sh 0.1.3` (só precisa do
 [uv](https://docs.astral.sh/uv/)).
 
 ## Rodar pelo código
