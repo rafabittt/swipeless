@@ -1,7 +1,8 @@
 #!/bin/sh
 # Gera dist/Swipeless.app e o instalador dist/Swipeless-<versão>-mac.dmg.
 # Só precisa do uv (https://docs.astral.sh/uv/): ele monta, em build/env, um Python com
-# PyInstaller, pywebview e pymobiledevice3. O app sai para a arquitetura deste Mac.
+# PyInstaller, pywebview e pymobiledevice3 nas versões fixadas em requirements.txt.
+# O app sai para a arquitetura deste Mac.
 #
 #   sh scripts/build-mac.sh 0.1.0
 set -eu
@@ -11,7 +12,7 @@ VERSION="${1:-0.1.0}"
 ENV="$ROOT/build/env"
 
 uv venv -q --allow-existing --python 3.12 "$ENV"
-uv pip install -q --python "$ENV/bin/python" pyinstaller pywebview pymobiledevice3
+uv pip sync -q --python "$ENV/bin/python" "$ROOT/requirements.txt"
 
 rm -rf "$ROOT/build/pyinstaller" "$ROOT/dist"
 "$ENV/bin/pyinstaller" --noconfirm --clean --log-level WARN --windowed \
