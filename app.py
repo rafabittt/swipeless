@@ -14,6 +14,7 @@ from pathlib import Path
 import webview
 
 import server
+import updater
 
 # Porta fixa: a página guarda o rascunho por endereço, então ele só continua entre
 # uma abertura e outra se o endereço for o mesmo. 5188 não briga com o 5178 do Terminal.
@@ -33,7 +34,7 @@ def main() -> None:
     print(f"Swipeless.app em {url}")
 
     webview.settings["ALLOW_DOWNLOADS"] = True  # Exportar JSON
-    webview.create_window(
+    window = webview.create_window(
         "Swipeless",
         url,
         width=1440,
@@ -41,6 +42,8 @@ def main() -> None:
         min_size=(1024, 680),
         background_color="#EBE7DE",
     )
+    # Busca versão nova no GitHub (só empacotado). Para trocar o app, fecha a janela e sai.
+    updater.start(window.destroy)
     webview.start(private_mode=False)  # guarda o rascunho entre aberturas
     httpd.shutdown()
 
