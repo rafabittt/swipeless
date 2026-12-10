@@ -1,0 +1,6 @@
+# Dependências do app empacotado (scripts/build-mac.sh).
+# Para atualizar: edite aqui e rode
+#   uv pip compile requirements.in --universal --python-version 3.12 -o requirements.txt
+pymobiledevice3
+pywebview
+pyinstaller
