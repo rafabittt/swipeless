@@ -218,7 +218,8 @@ class Handler(BaseHTTPRequestHandler):
                 build = (parse_qs(urlparse(self.path).query).get("build") or [None])[0]
                 return self.send_json(usage.read(build=build))
             except usage.NeedsAccess as e:
-                return self.fail(str(e), HTTPStatus.FORBIDDEN, needsAccess=True, host=terminal_host(), app=APP_MODE)
+                return self.fail(str(e), HTTPStatus.FORBIDDEN, needsAccess=True, host=terminal_host(), app=APP_MODE,
+                                 folders=e.folders, partial=e.partial)
             except usage.UsageError as e:
                 return self.fail(str(e), HTTPStatus.NOT_FOUND)
         if path.startswith("/icons/store/"):

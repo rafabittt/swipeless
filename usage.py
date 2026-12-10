@@ -45,7 +45,14 @@ IGNORED = {"com.apple.springboard", "com.apple.SpringBoard", "com.apple.InCallSe
 
 
 class NeedsAccess(Exception):
-    pass
+    """O macOS bloqueou a leitura. `folders` diz quais pastas faltam liberar (com ~ no lugar da pasta
+    pessoal) e `partial` diz se outra pasta do Tempo de Uso já estava liberada: desde o macOS 27.3,
+    o Acesso Total ao Disco pode ser dado só para algumas pastas."""
+
+    def __init__(self, message: str, folders: list[str] | None = None, partial: bool = False):
+        super().__init__(message)
+        self.folders = folders or []
+        self.partial = partial
 
 
 class UsageError(Exception):
@@ -329,23 +336,58 @@ def _stream_dirs() -> list[tuple[str, Path]]:
     return [(p.name, p) for p in sorted(remote.iterdir()) if p.is_dir()]
 
 
+def _raise(err: OSError) -> None:
+    raise err
+
+
 def _files(folder: Path) -> Iterator[Path]:
-    for p in folder.rglob("*"):
-        if p.is_file() and not p.name.startswith(".") and p.stat().st_size >= 32:
-            yield p
+    # os.walk em vez de rglob: o rglob pula em silêncio as subpastas sem permissão, e aí o uso
+    # sumiria sem aviso. Assim a falta de permissão chega até read() e vira um pedido de acesso.
+    for root, _dirs, names in os.walk(folder, onerror=_raise):
+        for name in names:
+            p = Path(root, name)
+            if not name.startswith(".") and p.is_file() and p.stat().st_size >= 32:
+                yield p
 
 
 # ------------------------------------------------------------------ leitura
 
 
-def check_access() -> bool:
+def _tilde(path: Path) -> str:
     try:
-        os.listdir(STREAMS)
-        return True
-    except PermissionError:
-        return False
-    except FileNotFoundError:
-        return True
+        return "~/" + str(path.relative_to(Path.home()))
+    except ValueError:
+        return str(path)
+
+
+def blocked_folders() -> tuple[list[Path], bool]:
+    """(pastas que o macOS não deixa ler, alguma outra pasta do Tempo de Uso está liberada?).
+
+    O Swipeless lê duas pastas do Biome: a dos eventos e a da lista de aparelhos. Com o Acesso
+    Total ao Disco dado só para algumas pastas (macOS 27.3), uma pode abrir e a outra não."""
+    blocked, readable = [], False
+    for folder in (STREAMS, SYNC_DB.parent):
+        try:
+            os.listdir(folder)
+            readable = True
+        except PermissionError:
+            blocked.append(folder)
+        except OSError:
+            pass  # ainda não existe: o Mac nunca sincronizou
+    return blocked, readable
+
+
+def check_access() -> bool:
+    return not blocked_folders()[0]
+
+
+def _needs_access(blocked: list[Path], partial: bool) -> NeedsAccess:
+    if partial:
+        names = ", ".join(_tilde(p) for p in blocked)
+        message = f"O macOS liberou só parte do Tempo de Uso. Falta liberar: {names}."
+    else:
+        message = "O macOS não deixa ler o Tempo de Uso sem Acesso Total ao Disco."
+    return NeedsAccess(message, [_tilde(p) for p in blocked], partial)
 
 
 def _folder_events(folder: Path) -> list[tuple[float, str, bool, str | None]]:
@@ -353,6 +395,8 @@ def _folder_events(folder: Path) -> list[tuple[float, str, bool, str | None]]:
     for f in _files(folder):
         try:
             recs.extend(segb_records(f.read_bytes()))
+        except PermissionError:
+            raise
         except OSError:
             continue
     return decode_focus(recs)
@@ -366,8 +410,28 @@ def read(build: str | None = None, window_days: int = WINDOW_DAYS) -> dict[str, 
     aparecer com mais de um identificador (ele troca, por exemplo, depois de restaurar): pastas do
     mesmo build com períodos que não se sobrepõem são juntadas.
     """
-    if not check_access():
-        raise NeedsAccess("O macOS não deixa ler o Tempo de Uso sem Acesso Total ao Disco.")
+    blocked, partial = blocked_folders()
+    if blocked:
+        raise _needs_access(blocked, partial)
+    try:
+        return _read(build, window_days)
+    except PermissionError as e:
+        # uma subpasta ou arquivo ficou de fora do que foi liberado
+        raise _needs_access([_folder_of(e.filename)], True) from e
+
+
+def _folder_of(filename: str | None) -> Path:
+    """A pasta a liberar para um caminho bloqueado (um arquivo vira a pasta onde ele está)."""
+    if not filename:
+        return BIOME
+    path = Path(filename)
+    try:
+        return path if path.is_dir() else path.parent
+    except OSError:
+        return path.parent
+
+
+def _read(build: str | None, window_days: int) -> dict[str, Any]:
     peers = {k.lower(): v for k, v in devices().items()}
     since = time.time() - window_days * 86400
     found = []
