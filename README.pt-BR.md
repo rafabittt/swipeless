@@ -73,8 +73,13 @@ layout atual é salvo antes em `~/.swipeless/backups/`.
 
 ## Privacidade e segurança
 
-- Tudo roda no seu Mac, em `127.0.0.1`. Seus apps, layout e uso não saem dele. O único pedido
-  para fora é a busca pública da App Store pelos ícones dos apps da demonstração.
+- Tudo roda no seu Mac, em `127.0.0.1`. Seus apps, layout e uso não saem dele. Os únicos pedidos
+  para fora são a busca pública da App Store pelos ícones dos apps da demonstração e, no app de Mac,
+  a consulta da última versão no GitHub (`releases/latest`, ao abrir e a cada poucas horas).
+- **Atualização (app de Mac):** quando sai uma versão nova, um aviso oferece "Atualizar e reiniciar".
+  Ele baixa o `.dmg` do GitHub Releases, confere o SHA-256 com o que o GitHub publica, confere a
+  assinatura, o bundle id e a versão, troca o app no lugar e abre de novo. Se a pasta do app não
+  aceitar gravação ou alguma conferência falhar, nada é trocado e a página da versão abre no navegador.
 - O servidor recusa pedidos vindos de outros sites abertos no navegador.
 - Todo Aplicar salva um backup antes. Para restaurar:
 

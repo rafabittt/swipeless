@@ -1364,6 +1364,99 @@ function starPromptIfDue() {
   }, 1500);
 }
 
+// ---------------------------------------------------------------- versão nova do app
+// O servidor (updater.py) só informa versão nova dentro do Swipeless.app, ou com
+// SWIPELESS_FAKE_UPDATE=0.9.9 para testar. O × esconde o aviso até fechar o app.
+
+const UPDATE_KEY = "swipeless:updateDismissed";
+const UPDATE_BUSY = ["downloading", "installing", "restarting"];
+let updateTimer, lastUpdateState;
+
+async function pollUpdate() {
+  clearTimeout(updateTimer);
+  let up;
+  try {
+    up = await api("/api/update");
+  } catch {
+    return; // servidor antigo ou desligado: sem aviso
+  }
+  if (up.state === "error" && UPDATE_BUSY.includes(lastUpdateState)) updateFailed(up);
+  lastUpdateState = up.state;
+  renderUpdate(up);
+  const wait = UPDATE_BUSY.includes(up.state) ? 700 : up.state === "checking" ? 3000 : 10 * 60 * 1000;
+  updateTimer = setTimeout(pollUpdate, wait);
+}
+
+function updateFailed(up) {
+  modal(`
+    <div class="sheet-body">
+      <h3>Não deu para atualizar sozinho</h3>
+      <div class="note">${esc(up.detail || up.message || "Erro desconhecido")}</div>
+      <p>Nada foi trocado: o Swipeless continua na versão ${esc(up.current || "atual")}. Abrimos a página da versão ${esc(up.latest)} no navegador.</p>
+      <ol class="steps">
+        <li>Baixe o instalador <b>.dmg</b> na página.</li>
+        <li>Feche o Swipeless (⌘Q).</li>
+        <li>Abra o .dmg e arraste o Swipeless para a pasta <b>Aplicativos</b>, trocando o antigo.</li>
+      </ol>
+      <p class="muted">Seu rascunho continua salvo. Detalhes em ~/.swipeless/app.log.</p>
+    </div>
+    <div class="sheet-actions">
+      ${up.notesUrl ? `<a class="btn ghost" href="${esc(up.notesUrl)}" target="_blank" rel="noopener">Abrir a página de novo</a>` : ""}
+      <button class="btn primary" data-act="close-modal" type="button">Ok</button>
+    </div>`);
+}
+
+function renderUpdate(up) {
+  const bar = $("#updateBar");
+  let dismissed = null;
+  try { dismissed = sessionStorage.getItem(UPDATE_KEY); } catch {}
+  const busy = UPDATE_BUSY.includes(up.state);
+  const show = up.available && (busy || up.state === "error" || dismissed !== up.latest);
+  bar.hidden = !show;
+  document.body.classList.toggle("has-update", show);
+  if (!show) return;
+  const v = esc(up.latest);
+  const notes = up.notesUrl ? `<a class="link" href="${esc(up.notesUrl)}" target="_blank" rel="noopener">Novidades</a>` : "";
+  let msg, action = "";
+  if (up.state === "downloading") {
+    msg = `Baixando o Swipeless ${v}… <span class="muted mono">${up.progress ?? 0}%</span>`;
+    action = `<button class="btn accent small" type="button" disabled>Baixando…</button>`;
+  } else if (up.state === "installing") {
+    msg = `Conferindo e preparando o Swipeless ${v}…`;
+    action = `<button class="btn accent small" type="button" disabled>Instalando…</button>`;
+  } else if (up.state === "restarting") {
+    msg = `Pronto. Reiniciando o Swipeless na versão ${v}…`;
+    action = `<button class="btn accent small" type="button" disabled>Reiniciando…</button>`;
+  } else {
+    msg = up.message
+      ? esc(up.message)
+      : `<b>Swipeless ${v} disponível</b>${up.current ? ` <span class="muted">· você está na ${esc(up.current)}</span>` : ""}`;
+    action = `${notes}<button class="btn accent small" type="button" id="updateInstall">Atualizar e reiniciar</button>`;
+  }
+  bar.classList.toggle("error", up.state === "error");
+  bar.title = up.message || "";
+  bar.innerHTML = `
+    <span class="tag">${up.state === "error" ? "Atenção" : "Novo"}</span>
+    <span class="msg">${msg}</span>
+    <span class="actions">${action}${busy ? "" : `<button class="close" type="button" id="updateClose" aria-label="Fechar aviso" title="Fechar até a próxima abertura">×</button>`}</span>
+    ${up.state === "downloading" ? `<span class="meter" style="width:${Math.max(2, up.progress ?? 0)}%"></span>` : ""}`;
+  const install = $("#updateInstall", bar);
+  if (install) install.onclick = async () => {
+    install.disabled = true;
+    try {
+      renderUpdate(await api("/api/update/install", {}));
+    } catch (err) {
+      toast(`Não deu para atualizar: ${err.message}`);
+    }
+    pollUpdate();
+  };
+  const close = $("#updateClose", bar);
+  if (close) close.onclick = () => {
+    try { sessionStorage.setItem(UPDATE_KEY, up.latest); } catch {}
+    renderUpdate({ ...up, state: "available", message: null });
+  };
+}
+
 // ---------------------------------------------------------------- início
 
 load();
@@ -1374,6 +1467,7 @@ fetch("/api/status").then((r) => r.ok && r.json()).then((st) => {
   S.app = !!st.app;
   pushDraft();
   setInterval(pollDraft, 1500);
+  pollUpdate();
 }).catch(() => {});
 starPromptIfDue();
 // também quando a pessoa volta ao Swipeless depois de um tempo em outro app

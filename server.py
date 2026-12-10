@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import urlopen
 
 import device
+import updater
 import usage
 
 # No app de Mac (PyInstaller) os arquivos ficam em sys._MEIPASS; rodando pelo código, ao lado deste arquivo.
@@ -207,6 +208,8 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_json({**device.status(), "app": APP_MODE})
         if path == "/api/backups":
             return self.send_json({"backups": device.backups()})
+        if path == "/api/update":
+            return self.send_json(updater.info())
         if path == "/api/draft":
             with DRAFT_LOCK:
                 return self.send_json(DRAFT)
@@ -276,6 +279,9 @@ class Handler(BaseHTTPRequestHandler):
             if path == "/api/validate":
                 problems = validate(body.get("layout"), body.get("items") or DRAFT["items"])
                 return self.send_json({"ok": not problems, "problems": problems})
+            if path == "/api/update/install":  # baixa a versão nova do Swipeless.app; não mexe no iPhone
+                res = updater.install()
+                return self.send_json(res, HTTPStatus.OK if res.get("ok") else HTTPStatus.CONFLICT)
             if path == "/api/read":
                 return self.send_json({"ok": True, **device.read()})
             if path == "/api/apply":
@@ -326,6 +332,7 @@ def start(first_port: int = PORT) -> tuple[ThreadingHTTPServer, str]:
 
 def main():
     write_launcher()
+    updater.enable_fake()  # pelo código só existe o aviso de teste (SWIPELESS_FAKE_UPDATE)
     server, url = start()
     bridge = "com ponte para iPhone" if device.AVAILABLE else "modo demo (sem pymobiledevice3)"
     print(f"Swipeless rodando em {url}  ·  {bridge}")

@@ -80,7 +80,12 @@ Click **Ler iPhone** (read iPhone). Nothing changes on the phone until you click
 ## Privacy and safety
 
 - Everything runs on your Mac at `127.0.0.1`. Your apps, layout and usage never leave it.
-  The only outside request is the App Store lookup for the demo apps' icons.
+  The only outside requests are the App Store lookup for the demo apps' icons and, in the Mac app,
+  the check for a new version on GitHub (`releases/latest`, at launch and every few hours).
+- **Updates (Mac app):** when a new version is out, a banner offers "Atualizar e reiniciar". It downloads
+  the `.dmg` from GitHub Releases, checks its SHA-256 against the one GitHub publishes, checks the
+  signature, bundle id and version, swaps the app in place and reopens it. If the app's folder is not
+  writable or any check fails, nothing is replaced and the release page opens in the browser.
 - The server refuses requests coming from other websites open in your browser.
 - Every apply saves a backup first. To restore one:
 
