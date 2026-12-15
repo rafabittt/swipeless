@@ -64,7 +64,8 @@ Click **Ler iPhone** (read iPhone). Nothing changes on the phone until you click
   saves a backup first and only reorders apps: Finder, folders, Trash and recent apps stay
   where they are. *Voltar o Dock à ordem anterior* undoes the last change. "Most used" comes
   from Screen Time on the Mac when Swipeless has Full Disk Access, otherwise from Spotlight's
-  open counts.
+  open counts. In demo mode (`python3 server.py` without pymobiledevice3) the tab shows a
+  made-up Dock with simulated usage, and *Aplicar no Dock* and undo are turned off.
 - **Any grid**: columns, rows, Dock and folder sizes come from the device itself, so the
   iPhone Duo works closed or open. The device frames follow Xcode's device profiles.
 

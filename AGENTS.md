@@ -58,6 +58,8 @@ Para conferir sem aplicar: `POST /api/validate` com `{"layout": ...}`.
 - `POST /api/dock/apply` `{"order": [ids], "signature": "..."}`: `order` precisa ter todos os ids,
   uma vez cada. Guarda uma cópia e reinicia o Dock. Só com OK do usuário.
 - `POST /api/dock/restore` `{"name"?: "dock-....plist"}`: volta a ordem da última cópia (ou da escolhida).
+- Modo demonstração (`python3 server.py` sem o pymobiledevice3): `/api/dock` e `/api/dock/usage` devolvem
+  um Dock inventado (`"demo": true`), e `apply`/`restore` respondem `403` sem mexer no Dock.
 
 ## Regras
 
