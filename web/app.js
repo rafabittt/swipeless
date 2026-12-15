@@ -52,8 +52,9 @@ function demoState() {
 
 // Tela em pontos e raio dos cantos, dos perfis de aparelho do Xcode. O iPhone Duo tem duas
 // telas: a de fora (466×678, dobradiça à esquerda, cantos de 8 pt desse lado) e a de
-// dentro (669×951, com a dobra no meio). A grade (colunas, linhas, Dock, pasta) vem das
-// métricas que o próprio aparelho informa na leitura.
+// dentro, que abre como um livro: deitada, 951×669, com a dobra vertical no meio (o perfil
+// do Xcode guarda 669×951 porque descreve o painel em pé). A grade (colunas, linhas, Dock,
+// pasta) vem das métricas que o próprio aparelho informa na leitura.
 const DUO = "iPhone19,4";
 const IPHONE_GRID = { cols: 4, rows: 6, dock: 4, folderCols: 3, folderRows: 3, w: 402, h: 874, icon: 64 };
 // Para ver na demonstração. A grade do Duo é estimada pelo tamanho da tela com o
@@ -61,7 +62,8 @@ const IPHONE_GRID = { cols: 4, rows: 6, dock: 4, folderCols: 3, folderRows: 3, w
 const DEMO_MODELS = [
   { key: "iphone", label: "iPhone 17 Pro", model: "iPhone18,1", grid: IPHONE_GRID },
   { key: "duo-closed", label: "iPhone Duo fechado", model: DUO, grid: { ...IPHONE_GRID, rows: 4, w: 466, h: 678, estimated: true } },
-  { key: "duo-open", label: "iPhone Duo aberto", model: DUO, grid: { ...IPHONE_GRID, cols: 6, rows: 6, w: 669, h: 951, estimated: true } },
+  // Aberto: cada metade tem a largura do Duo fechado, então 4 colunas de cada lado da dobra.
+  { key: "duo-open", label: "iPhone Duo aberto", model: DUO, grid: { ...IPHONE_GRID, cols: 8, rows: 4, w: 951, h: 669, estimated: true } },
 ];
 
 function shapeOf(dev = {}) {
