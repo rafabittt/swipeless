@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Swipeless · Dock do Mac</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700;12..96,800&family=Geist:wght@400;500;600&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%2317150F'/%3E%3Cpath d='M9 21c4 0 4-10 8-10s3 10 7 10' stroke='%23FF4D17' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+</head>
+<body class="dock-page">
+  <header class="topbar">
+    <div class="brand">
+      <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="9"/><path d="M8 21c4 0 4-10 8-10s4 10 8 10"/></svg>
+      <span class="brand-name">Swipeless</span>
+      <a class="brand-by" href="https://github.com/rafabittt" target="_blank" rel="noopener" title="Perfil do desenvolvedor no GitHub">by rafabittt</a>
+    </div>
+    <nav class="seg target-switch" aria-label="O que organizar">
+      <a href="index.html">iPhone</a>
+      <a href="dock.html" aria-current="page">Dock do Mac</a>
+    </nav>
+    <div class="top-actions">
+      <button class="btn ghost" id="readBtn" type="button">Ler Dock de novo</button>
+      <span class="sep"></span>
+      <button class="btn ghost" id="resetBtn" type="button">Voltar à ordem atual</button>
+      <button class="btn accent" id="applyBtn" type="button">Aplicar no Dock</button>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="work dock-work">
+      <div class="dock-stage">
+        <p class="dock-caption" id="dockCaption">Lendo o Dock deste Mac…</p>
+        <div class="mac-dock" id="macDock" aria-label="Prévia do Dock"></div>
+        <p class="dock-note">O Finder fica sempre no começo. Pastas, Lixo e apps recentes ficam como estão: o Swipeless só muda a ordem dos apps fixos.</p>
+      </div>
+
+      <section class="card dock-table-card">
+        <header class="card-head">
+          <h2>Ordem dos apps</h2>
+          <span class="meta" id="changedMeta"></span>
+        </header>
+        <ol class="dock-rows" id="dockRows"></ol>
+      </section>
+    </section>
+
+    <aside class="panel">
+      <section class="card">
+        <header class="card-head"><h2>Organizar o Dock</h2></header>
+        <div class="quick">
+          <button type="button" class="quick-btn" data-sort="color"><span class="qi rainbow"></span>Por cor (arco-íris)</button>
+          <button type="button" class="quick-btn" data-sort="used"><span class="qi">★</span>Mais usados primeiro</button>
+          <button type="button" class="quick-btn" data-sort="az"><span class="qi">Az</span>Ordem alfabética</button>
+          <button type="button" class="quick-btn" data-sort="reverse"><span class="qi">⇄</span>Inverter a ordem</button>
+        </div>
+        <p class="mode-desc">Nada muda no seu Dock até você clicar em <b>Aplicar no Dock</b>. Dá para arrastar os ícones para ajustar.</p>
+      </section>
+
+      <section class="card grow">
+        <header class="card-head">
+          <h2>Mais usados</h2>
+          <span class="meta" id="usageMeta">…</span>
+        </header>
+        <ol class="top-apps" id="topApps"></ol>
+      </section>
+
+      <section class="card">
+        <header class="card-head">
+          <h2>Voltar atrás</h2>
+          <span class="meta" id="backupMeta"></span>
+        </header>
+        <button class="btn ghost wide" id="restoreBtn" type="button">Voltar o Dock à ordem anterior <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 5 3.5 9l4 4M4 9h8a4.5 4.5 0 0 1 0 9h-2"/></svg></button>
+      </section>
+    </aside>
+  </main>
+
+  <dialog class="sheet" id="modal"></dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script type="module" src="dock.js"></script>
+</body>
+</html>

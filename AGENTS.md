@@ -50,6 +50,15 @@ curl -s -X PUT http://127.0.0.1:5178/api/draft \
 
 Para conferir sem aplicar: `POST /api/validate` com `{"layout": ...}`.
 
+## Dock do Mac
+
+- `GET /api/dock`: apps do Dock do Mac (`items` com `id` `t0`…`tN`, `label`, `bundle`, `path`),
+  `signature` e cópias de segurança (`backups`).
+- `GET /api/dock/usage`: uso por app (`source` = `screentime` em minutos ou `spotlight` em aberturas).
+- `POST /api/dock/apply` `{"order": [ids], "signature": "..."}`: `order` precisa ter todos os ids,
+  uma vez cada. Guarda uma cópia e reinicia o Dock. Só com OK do usuário.
+- `POST /api/dock/restore` `{"name"?: "dock-....plist"}`: volta a ordem da última cópia (ou da escolhida).
+
 ## Regras
 
 - Todo item de `items` aparece **exatamente uma vez**: numa célula, no Dock, no banco ou numa pasta.

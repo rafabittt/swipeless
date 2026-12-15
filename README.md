@@ -60,6 +60,12 @@ Click **Ler iPhone** (read iPhone). Nothing changes on the phone until you click
 - **Text requests** ("folders by type", "most used on page 1") and a local **HTTP API for AI
   agents** such as Claude Code or Codex: an agent rewrites the draft, you see it live and decide
   whether to apply. See [AGENTS.md](AGENTS.md).
+- **Mac Dock** (new): the *Dock do Mac* tab shows your Mac's Dock and lets you sort its apps
+  by color (rainbow), most used first, A–Z or reversed, or drag them by hand. *Aplicar no Dock*
+  saves a backup first and only reorders apps: Finder, folders, Trash and recent apps stay
+  where they are. *Voltar o Dock à ordem anterior* undoes the last change. "Most used" comes
+  from Screen Time on the Mac when Swipeless has Full Disk Access, otherwise from Spotlight's
+  open counts.
 - **Any grid**: columns, rows, Dock and folder sizes come from the device itself, so the
   iPhone Duo works closed or open. The device frames follow Xcode's device profiles.
 

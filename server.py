@@ -27,6 +27,7 @@ from urllib.parse import parse_qs, urlencode, urlparse
 from urllib.request import urlopen
 
 import device
+import dock
 import updater
 import usage
 
@@ -225,6 +226,23 @@ class Handler(BaseHTTPRequestHandler):
                                  folders=e.folders, partial=e.partial)
             except usage.UsageError as e:
                 return self.fail(str(e), HTTPStatus.NOT_FOUND)
+        if path == "/api/dock":
+            try:
+                return self.send_json(dock.read())
+            except dock.DockError as e:
+                return self.fail(str(e), HTTPStatus.SERVICE_UNAVAILABLE)
+        if path == "/api/dock/usage":
+            try:
+                return self.send_json(dock.usage_by_app())
+            except dock.DockError as e:
+                return self.fail(str(e), HTTPStatus.SERVICE_UNAVAILABLE)
+        if path.startswith("/dock/icon/"):
+            key = Path(path).stem
+            try:
+                found = dock.icon(key) if re.fullmatch(r"[0-9a-f]{16}", key) else None
+            except dock.DockError:
+                found = None
+            return self.send_file(found) if found else self.send_error(HTTPStatus.NOT_FOUND)
         if path.startswith("/icons/store/"):
             bundle = Path(path).stem
             found = store_icon(bundle) if BUNDLE.match(bundle) else None
@@ -288,7 +306,11 @@ class Handler(BaseHTTPRequestHandler):
                 return self.send_json(device.apply(body["layout"]))
             if path == "/api/restore":
                 return self.send_json(device.restore(body["name"]))
-        except device.DeviceError as exc:
+            if path == "/api/dock/apply":  # muda a ordem do Dock deste Mac (guarda cópia antes)
+                return self.send_json(dock.apply(body.get("order"), body.get("signature") or ""))
+            if path == "/api/dock/restore":  # volta o Dock para a última cópia
+                return self.send_json(dock.restore(body.get("name")))
+        except (device.DeviceError, dock.DockError) as exc:
             return self.fail(str(exc))
         except Exception as exc:  # erros do aparelho viram mensagem legível
             return self.fail(f"{exc.__class__.__name__}: {exc}", HTTPStatus.INTERNAL_SERVER_ERROR)
