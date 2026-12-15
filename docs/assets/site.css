@@ -287,10 +287,10 @@ section { padding: 130px 0 0; position: relative; }
 .term { margin-top: 12px; border-radius: 14px; background: var(--ink); color: #e9e4d8; font: 12.5px/1.75 var(--font-mono); padding: 14px 16px; overflow-x: auto; white-space: pre; }
 .term .c { color: #a39d90; }
 .term .k { color: #ff8a5c; }
-.cell.duo { display: grid; grid-template-columns: 1fr .9fr; gap: 18px; padding-right: 0; padding-bottom: 0; }
-.cell.duo > div:first-child { padding-bottom: 26px; display: flex; flex-direction: column; }
-.cell.duo .viz { margin: 0; padding: 0; align-self: end; position: relative; }
-.cell.duo img { width: 100%; border-radius: 22px 0 0 0; }
+.cell.duo p { max-width: none; }
+.cell.duo .note { align-self: flex-start; }
+.cell.duo .viz { margin: 0 -6px -10px; padding-top: 18px; }
+.cell.duo img { display: block; width: 100%; max-width: 440px; height: auto; margin: 0 auto; }
 .note { display: inline-flex; gap: 8px; align-items: flex-start; margin-top: auto; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: #7a2a0c; font-size: 13px; line-height: 1.4; }
 .cell .note { margin-top: 18px; }
 
@@ -406,8 +406,7 @@ footer { margin-top: 150px; border-top: 1px solid var(--line-2); overflow: hidde
   .toy-side { grid-template-columns: 1fr; }
   .bento, .limits, .steps, .rules { grid-template-columns: 1fr; }
   .cell, .cell.w3, .cell.w4, .cell.half { grid-column: auto; min-height: 0; }
-  .cell.duo { grid-template-columns: 1fr; padding-right: 26px; }
-  .cell.duo .viz { margin: 0 -26px 0 0; }
+  .cell.duo .viz { padding-top: 14px; }
   .tab { padding: 0 14px; }
   .pan { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 85%, transparent); mask-image: linear-gradient(90deg, #000 85%, transparent); }
   .pan::-webkit-scrollbar { display: none; }
