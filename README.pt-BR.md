@@ -69,6 +69,12 @@ layout atual é salvo antes em `~/.swipeless/backups/`.
   com `sh ~/.swipeless/run.sh`). Só lê; nada sai do Mac. Detalhes em `usage.py`.
 - **Pedido em texto** ("pastas por tipo", "mais usados na página 1"…) e uma **API para agentes**
   (Claude Code, Codex) em `AGENTS.md`.
+- **Dock do Mac** (novo): a aba *Dock do Mac* mostra o Dock do seu Mac e ordena os apps por cor
+  (arco-íris), mais usados primeiro, A–Z ou invertido, ou à mão, arrastando. *Aplicar no Dock*
+  guarda uma cópia antes e só muda a ordem dos apps: Finder, pastas, Lixeira e apps recentes
+  ficam onde estão. *Voltar o Dock à ordem anterior* desfaz a última mudança. "Mais usados" vem
+  do Tempo de Uso do Mac quando o Swipeless tem Acesso Total ao Disco; senão, das aberturas
+  contadas pelo Spotlight.
 - Desfazer/Refazer (⌘Z / ⇧⌘Z), Voltar ao início, Exportar JSON, Importar uso (.json).
 
 ## Privacidade e segurança
