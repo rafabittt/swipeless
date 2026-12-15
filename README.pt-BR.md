@@ -110,7 +110,7 @@ layout atual é salvo antes em `~/.swipeless/backups/`.
   (`{"com.burbn.instagram": 812, ...}` ou uma lista de aberturas).
 - A grade vem do próprio aparelho na leitura (colunas, linhas, Dock e pastas), então o iPhone Duo
   funciona fechado ou aberto, cada um com a grade que ele informar. O desenho segue as telas do
-  Duo nos perfis do Xcode (fechado 466 × 678 pt com a dobradiça à esquerda, aberto 669 × 951 pt
+  Duo nos perfis do Xcode (fechado 466 × 678 pt com a dobradiça à esquerda, aberto 951 × 669 pt deitado,
   com a dobra no meio). Na demonstração dá para ver o Duo, com a grade estimada pelo tamanho da tela.
   Ainda não foi testado num Duo de verdade.
 
