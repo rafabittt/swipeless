@@ -38,6 +38,16 @@ PORT = next((int(a) for a in sys.argv[1:] if a.isdigit()), 5178)
 APP_MODE = False  # True quando roda dentro do Swipeless.app (app.py)
 
 
+def demo_dock() -> bool:
+    """Modo demonstração (pelo código, sem o pymobiledevice3): a aba Dock do Mac mostra um
+    Dock inventado e o Aplicar e o Voltar não fazem nada. O app de Mac sempre usa o Dock real."""
+    return not APP_MODE and not device.AVAILABLE
+
+
+DEMO_DOCK_REFUSED = ("Este é o Dock de demonstração, com apps inventados: nada muda no Dock deste Mac. "
+                     "Abra o Swipeless.app (ou rode com o pymobiledevice3) para aplicar no Dock de verdade.")
+
+
 # Rascunho compartilhado entre a interface e agentes.
 DRAFT_LOCK = threading.Lock()
 DRAFT: dict = {"rev": 0, "source": "none", "layout": None, "items": {}}
@@ -226,6 +236,12 @@ class Handler(BaseHTTPRequestHandler):
                                  folders=e.folders, partial=e.partial)
             except usage.UsageError as e:
                 return self.fail(str(e), HTTPStatus.NOT_FOUND)
+        if path == "/api/dock" and demo_dock():
+            return self.send_json(dock.demo_read())
+        if path == "/api/dock/usage" and demo_dock():
+            return self.send_json(dock.demo_usage())
+        if path.startswith("/dock/icon/") and demo_dock():  # os ícones da demonstração são desenhados na tela
+            return self.send_error(HTTPStatus.NOT_FOUND)
         if path == "/api/dock":
             try:
                 return self.send_json(dock.read())
@@ -289,6 +305,8 @@ class Handler(BaseHTTPRequestHandler):
         if self.foreign():
             return self.send_error(HTTPStatus.FORBIDDEN)
         path = urlparse(self.path).path
+        if path.startswith("/api/dock/") and demo_dock():  # nunca mexe no Dock real na demonstração
+            return self.fail(DEMO_DOCK_REFUSED, HTTPStatus.FORBIDDEN, demo=True)
         try:
             body = self.read_json()
             if path == "/api/open-privacy":

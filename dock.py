@@ -243,6 +243,49 @@ def usage_by_app(window_days: int = usage.WINDOW_DAYS) -> dict[str, Any]:
     return {"ok": True, "source": "spotlight", "apps": result, "signature": dock["signature"]}
 
 
+# ------------------------------------------------------------------ demonstração
+
+# Dock inventado para o modo demonstração (pelo código, sem o pymobiledevice3): ordem,
+# uso e ícones são de mentira. Nada vem do Dock, dos apps ou do uso deste Mac, e
+# os ícones são desenhados na tela (cor + glifo), como no iPhone de demonstração.
+# nome, cor, glifo, minutos de uso em 30 dias, aberturas, horas desde o último uso
+DEMO_APPS = [
+    ("Terminal", "#1C1C1E", ">_", 1530, 212, 1),
+    ("Notas", "#F7C948", "✎", 420, 188, 5),
+    ("Safari", "#0A84FF", "⊕", 2140, 640, 0),
+    ("Kanbo", "#7C4DFF", "▦", 705, 133, 3),
+    ("Fotos", "#FFFFFF", "✿", 95, 41, 30),
+    ("Mail", "#3B8EEA", "✉", 860, 355, 2),
+    ("Ajustes do Sistema", "#8E8E93", "⚙", 22, 15, 70),
+    ("Música", "#FA2D48", "♪", 640, 96, 8),
+    ("Mapas", "#5AC85A", "⌖", 48, 12, 120),
+    ("App Store", "#0D84FF", "A", 12, 9, 200),
+    ("Calendário", "#F4F4F4", "31", 310, 240, 4),
+    ("Pulso", "#FF7A00", "∿", 260, 74, 26),
+    ("Mensagens", "#30D158", "❝", 1210, 512, 0),
+    ("Pré-Visualização", "#4FA3E0", "◩", 130, 66, 48),
+]
+DEMO_SIGNATURE = "demo-" + hashlib.sha256("|".join(a[0] for a in DEMO_APPS).encode()).hexdigest()[:11]
+
+
+def demo_read() -> dict[str, Any]:
+    """Mesmo formato de read(), com o Dock inventado e sem cópias de segurança."""
+    items = [{"id": f"t{i}", "kind": "app", "label": name, "bundle": None, "path": None, "missing": False,
+              "color": color, "glyph": glyph}
+             for i, (name, color, glyph, *_rest) in enumerate(DEMO_APPS)]
+    return {"ok": True, "demo": True, "items": items, "signature": DEMO_SIGNATURE, "finderIcon": None,
+            "others": 0, "recents": False, "backups": []}
+
+
+def demo_usage(window_days: int = usage.WINDOW_DAYS) -> dict[str, Any]:
+    """Uso simulado no formato do Tempo de Uso (minutos), para "Mais usados" funcionar."""
+    now = int(time.time())
+    apps = {f"t{i}": {"minutes": minutes, "opens": opens, "last": now - hours * 3600}
+            for i, (_n, _c, _g, minutes, opens, hours) in enumerate(DEMO_APPS)}
+    return {"ok": True, "demo": True, "source": "screentime", "days": window_days, "apps": apps,
+            "signature": DEMO_SIGNATURE}
+
+
 # ------------------------------------------------------------------ gravar e voltar
 
 

@@ -73,7 +73,8 @@ layout atual é salvo antes em `~/.swipeless/backups/`.
   guarda uma cópia antes e só muda a ordem dos apps: Finder, pastas, Lixeira e apps recentes
   ficam onde estão. *Voltar o Dock à ordem anterior* desfaz a última mudança. "Mais usados" vem
   do Tempo de Uso do Mac quando o Swipeless tem Acesso Total ao Disco; senão, das aberturas
-  contadas pelo Spotlight.
+  contadas pelo Spotlight. No modo demonstração (`python3 server.py` sem o pymobiledevice3), a aba
+  mostra um Dock inventado, com uso simulado, e o *Aplicar no Dock* e o Voltar ficam desligados.
 - Desfazer/Refazer (⌘Z / ⇧⌘Z), Voltar ao início, Exportar JSON, Importar uso (.json).
 
 ## Privacidade e segurança

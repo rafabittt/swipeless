@@ -17,6 +17,7 @@ const S = {
   colors: {},       // id -> chave de cor (0-359 cores, 1000+ neutros)
   backups: [],
   busy: false,
+  demo: false,      // Dock inventado (modo demonstração): Aplicar e Voltar ficam desligados
 };
 
 // ---------------------------------------------------------------- servidor
@@ -39,10 +40,13 @@ async function readDock({ keepOrder = true } = {}) {
     S.base = d.items.map((it) => it.id);
     S.backups = d.backups || [];
     S.finderIcon = d.finderIcon || null;
+    S.demo = !!d.demo;
     const saved = keepOrder ? loadDraft(d.signature) : null;
     S.signature = d.signature;
     S.order = saved || [...S.base];
-    caption.textContent = `${apps().length} apps fixos no Dock. Arraste para mudar a ordem, ou use uma arrumação ao lado.`;
+    caption.textContent = S.demo
+      ? `Dock de demonstração: ${apps().length} apps inventados. Arraste para mudar a ordem, ou use uma arrumação ao lado.`
+      : `${apps().length} apps fixos no Dock. Arraste para mudar a ordem, ou use uma arrumação ao lado.`;
     render();
     loadColors();
     loadUsage();
@@ -122,8 +126,17 @@ function colorKeyOf(img) {
   return (hue + 15) % 360;
 }
 
+// Ícone desenhado (demonstração): a cor do fundo dá a chave, na mesma escala de colorKeyOf.
+function colorKeyOfHex(hex) {
+  const n = parseInt(hex.slice(1), 16);
+  const [h, s, l] = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
+  if (s < 0.3 || l < 0.14 || l > 0.9) return 1000 + (1 - l) * 100;
+  return (Math.floor(h / 10) * 10 + 5 + 15) % 360;
+}
+
 function loadColors() {
   for (const it of apps()) {
+    if (it.color && S.colors[it.id] === undefined) S.colors[it.id] = colorKeyOfHex(it.color);
     if (!it.icon || S.colors[it.id] !== undefined) continue;
     const img = new Image();
     img.onload = () => { S.colors[it.id] = colorKeyOf(img); };
@@ -193,7 +206,15 @@ function letterTile(it) {
   return `<span class="dicon letter" style="background:hsl(${h} 55% 52%)">${esc(it.label.slice(0, 1).toUpperCase())}</span>`;
 }
 
+// Ícone de brinquedo da demonstração: cor e glifo, como no iPhone de demonstração.
+function glyphTile(it) {
+  const n = parseInt(it.color.slice(1), 16);
+  const light = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255)[2] > 0.78;
+  return `<span class="dicon letter drawn${light ? " light" : ""}${it.glyph.length > 1 ? " long" : ""}" style="background:${esc(it.color)}">${esc(it.glyph)}</span>`;
+}
+
 function iconHTML(it) {
+  if (it.color && it.glyph) return glyphTile(it);
   if (!it.icon) return letterTile(it);
   return `<img class="dicon" src="${esc(it.icon)}" alt="" draggable="false" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'dicon letter',textContent:${esc(JSON.stringify(it.label.slice(0, 1).toUpperCase()))}}))">`;
 }
@@ -272,7 +293,8 @@ function renderPanel() {
     meta.textContent = S.signature ? "lendo…" : "";
     top.innerHTML = "";
   } else {
-    meta.textContent = S.usage.source === "screentime" ? `tempo de uso, ${S.usage.days} dias` : "aberturas (Spotlight)";
+    meta.textContent = S.usage.demo ? `uso simulado, ${S.usage.days} dias`
+      : S.usage.source === "screentime" ? `tempo de uso, ${S.usage.days} dias` : "aberturas (Spotlight)";
     const ranked = apps().filter((it) => useScore(it.id)[0] > 0).sort((a, b) => SORTS.used.cmp(a.id, b.id)).slice(0, 8);
     top.innerHTML = ranked.length ? ranked.map((it, i) => `<li>
         <span class="rank">${i + 1}</span><span class="ti">${iconHTML(it)}</span>
@@ -287,7 +309,7 @@ function renderButtons() {
   const changed = S.order.join() !== S.base.join();
   $("#applyBtn").disabled = !S.signature || !changed || S.busy;
   $("#resetBtn").disabled = !changed || S.busy;
-  $("#restoreBtn").disabled = !S.backups.length || S.busy;
+  $("#restoreBtn").disabled = S.demo || !S.backups.length || S.busy;
 }
 
 // ---------------------------------------------------------------- animação (FLIP)
@@ -385,11 +407,13 @@ $("#applyBtn").onclick = () => {
     <div class="sheet-body">
       <h3>Aplicar no Dock?</h3>
       <p>Os apps fixos do Dock vão ficar na ordem da prévia (${esc(moved)}). O Dock some e volta em um segundo: é assim que o macOS lê a ordem nova.</p>
-      <p>Antes, o Swipeless guarda uma cópia do Dock de hoje. Para desfazer, use <b>Voltar o Dock à ordem anterior</b>.</p>
+      ${S.demo
+        ? `<div class="note">Este é o Dock de demonstração, com apps inventados. Abra o Swipeless no seu Mac para aplicar no Dock de verdade.</div>`
+        : `<p>Antes, o Swipeless guarda uma cópia do Dock de hoje. Para desfazer, use <b>Voltar o Dock à ordem anterior</b>.</p>`}
     </div>
     <div class="sheet-actions">
       <button class="btn ghost" data-act="close" type="button">Cancelar</button>
-      <button class="btn accent" data-act="apply" type="button">Aplicar no Dock</button>
+      <button class="btn accent" data-act="apply" type="button" ${S.demo ? "disabled" : ""}>Aplicar no Dock</button>
     </div>`);
 };
 
@@ -413,6 +437,7 @@ $("#modal").addEventListener("click", async (e) => {
   if (!act) return;
   $("#modal").close();
   if (act === "close") return;
+  if (S.demo) return toast("Dock de demonstração: nada muda no Dock deste Mac");
   S.busy = true;
   renderButtons();
   try {
