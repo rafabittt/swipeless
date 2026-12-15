@@ -15,14 +15,13 @@ pelo cabo quando quiser.
 Baixe o `.dmg` em [Releases](https://github.com/rafabittt/swipeless/releases/latest), abra e arraste o **Swipeless** para Aplicativos.
 Precisa de um Mac com Apple silicon (M1 ou mais novo).
 
-O app ainda não é autenticado pela Apple, então o macOS bloqueia na primeira vez. Clique em
-**OK**, vá em **Ajustes do Sistema → Privacidade e Segurança**, role até o fim e clique em
-**Abrir Mesmo Assim** ao lado do Swipeless. Só precisa fazer isso uma vez.
+O app é assinado com Developer ID e notarizado, então abre normalmente. Na primeira vez, o macOS
+só pergunta se você quer abrir um app baixado da internet: clique em **Abrir**.
 
 Para sincronizar o uso real, ligue o **Swipeless** em **Ajustes do Sistema → Privacidade e
 Segurança → Acesso Total ao Disco**, depois feche e abra o app de novo.
 
-Para gerar o app a partir do código: `sh scripts/build-mac.sh 0.1.6` (só precisa do
+Para gerar o app a partir do código: `sh scripts/build-mac.sh 0.1.7` (só precisa do
 [uv](https://docs.astral.sh/uv/)).
 
 ## Rodar pelo código

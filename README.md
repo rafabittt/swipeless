@@ -15,9 +15,8 @@ when you are ready.
 Get the `.dmg` from [Releases](https://github.com/rafabittt/swipeless/releases/latest), open it and drag **Swipeless** to Applications.
 Requires a Mac with Apple silicon (M1 or later).
 
-The app is not notarized by Apple yet, so macOS blocks it the first time. Click **Done**, then go
-to **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to
-Swipeless. You only need to do this once.
+The app is signed with a Developer ID and notarized, so it opens normally. The first time, macOS
+only asks if you want to open an app downloaded from the internet: click **Open**.
 
 To sync real usage, turn on **Swipeless** in **System Settings → Privacy & Security → Full Disk
 Access**, then quit and reopen it.
