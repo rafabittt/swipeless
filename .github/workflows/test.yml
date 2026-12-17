@@ -1,0 +1,32 @@
+name: tests
+
+# Runs the automatic checks on every change, before anything reaches users.
+# No build, no signing, no iPhone: only the tests and a syntax check.
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          # same Python as the packaged app (scripts/build-mac.sh)
+          python-version: '3.12'
+      - name: Python files compile
+        run: python -m py_compile server.py device.py usage.py dock.py updater.py app.py
+      - name: JavaScript files parse
+        run: for f in web/*.js; do node --check "$f"; done
+      - name: Run tests
+        run: python -m unittest discover -s tests -v
