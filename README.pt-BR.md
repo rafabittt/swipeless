@@ -1,12 +1,15 @@
 # Swipeless
 
-App de Mac grátis e open source para organizar a Tela de Início do iPhone. Arrume os apps
-numa tela grande, veja quantos swipes você economiza e mande o layout novo para o iPhone
-pelo cabo quando quiser.
+App de Mac grátis e open source para organizar a Tela de Início do iPhone. Arrume os apps do
+iPhone pelo computador, à mão ou automaticamente (por cor, ordem alfabética ou pastas por
+tipo), veja quantos swipes você economiza e mande o layout novo para o iPhone pelo cabo
+quando quiser.
+
+Precisa de um Mac com Apple silicon (M1 ou mais novo). Sem conta.
 
 ![Swipeless com o iPhone de demonstração](docs/screenshot.png)
 
-**Site:** [rafabittt.github.io/swipeless](https://rafabittt.github.io/swipeless/), com uma Tela de Início de brinquedo para testar no navegador.
+**Site:** [rafabittt.github.io/swipeless](https://rafabittt.github.io/swipeless/) · [Mais apps grátis](https://rafabittt.github.io/)
 
 [Read in English](README.md)
 
