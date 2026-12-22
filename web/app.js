@@ -195,6 +195,12 @@ function widgetBody(it) {
   return `<div class="wbody generic">${icon}<div class="w-city">${esc(it.name)}</div></div>`;
 }
 
+// O lugar em palavras, para quem ouve a tela: "página 1, linha 2, coluna 3".
+function placeName({ kind, p, i }) {
+  if (kind === "cell") return `página ${p + 1}, linha ${Math.floor(i / GRID.cols) + 1}, coluna ${(i % GRID.cols) + 1}`;
+  return kind === "dock" ? `Dock, posição ${i + 1}` : "Banco de Apps";
+}
+
 function tileHTML(id, where, { flip = true, style = "", extra = "" } = {}) {
   const L = S.layout;
   const kind = kindOf(L, S.items, id);
@@ -202,22 +208,26 @@ function tileHTML(id, where, { flip = true, style = "", extra = "" } = {}) {
   const flipAttr = flip ? ` data-flip="${esc(id)}"` : "";
   const attrs = `data-id="${esc(id)}" data-where="${where.kind}"${where.p != null ? ` data-p="${where.p}"` : ""}${where.i != null ? ` data-i="${where.i}"` : ""}${where.fid ? ` data-fid="${esc(where.fid)}"` : ""}${flipAttr}`;
   const name = esc(nameOf(L, S.items, id));
+  const what = kind === "folder" ? `, pasta com ${L.folders[id].apps.length} ${L.folders[id].apps.length === 1 ? "app" : "apps"}` : kind === "widget" ? ", widget" : "";
+  // dentro da pasta só o × é um botão; fora dela, um Tab por página e as setas andam nela
+  const access = where.kind === "folder" ? "" : ` role="button" tabindex="-1" aria-pressed="${!!sel}" aria-label="${name}${what}, ${placeName(where)}"`;
   if (kind === "folder") {
     const minis = L.folders[id].apps.slice(0, GRID.folderPage).map((a) => miniIcon(a)).join("");
-    return `<div class="tile folder${sel}" ${attrs} style="${style}" title="${name} · clique duas vezes para abrir"><div class="icon">${minis}</div><span class="label">${name}</span>${extra}</div>`;
+    return `<div class="tile folder${sel}" ${attrs}${access} style="${style}" title="${name} · clique duas vezes para abrir"><div class="icon">${minis}</div><span class="label">${name}</span>${extra}</div>`;
   }
   if (kind === "widget") {
-    return `<div class="tile widget${sel}" ${attrs} style="${style}" title="Widget ${name}">${widgetBody(S.items[id])}<span class="label">${name}</span>${extra}</div>`;
+    return `<div class="tile widget${sel}" ${attrs}${access} style="${style}" title="Widget ${name}">${widgetBody(S.items[id])}<span class="label">${name}</span>${extra}</div>`;
   }
   const it = S.items[id] || {};
   const light = isLight(it.color) ? " light" : "";
-  return `<div class="tile app${sel}" ${attrs} style="${style}" title="${name}"><div class="icon${light}" style="background:${it.color || (it.icon ? "#333" : "#555")}">${iconInner(id)}</div><span class="label">${it.offloaded ? "☁︎ " : ""}${name}</span>${extra}</div>`;
+  return `<div class="tile app${sel}" ${attrs}${access} style="${style}" title="${name}"><div class="icon${light}" style="background:${it.color || (it.icon ? "#333" : "#555")}">${iconInner(id)}</div><span class="label">${it.offloaded ? "☁︎ " : ""}${name}</span>${extra}</div>`;
 }
 
 // ---------------------------------------------------------------- render
 
 function render(opts = {}) {
   const before = snapshot();
+  const focus = focusedPlace();
   applyDevice();
   renderCanvas();
   renderBank();
@@ -225,6 +235,7 @@ function render(opts = {}) {
   if (S.openFolder) renderFolder();
   renderPanel();
   renderButtons();
+  restoreFocus(opts.focus ?? focus);
   playFlip(before, opts);
 }
 
@@ -237,9 +248,15 @@ function renderCanvas() {
       const c = i % GRID.cols, r = Math.floor(i / GRID.cols);
       return tileHTML(id, { kind: "cell", p, i }, { style: `grid-column:${c + 1} / span ${w};grid-row:${r + 1} / span ${h}` });
     }).join("");
-    const cells = Array.from({ length: CELLS }, (_, i) => `<div class="cell${S.selection.size ? " armed" : ""}" data-drop="cell" data-p="${p}" data-i="${i}"></div>`).join("");
+    const taken = new Set();
+    page.cells.forEach((id, i) => {
+      if (!id) return;
+      const [w, h] = sizeOf(L, S.items, id);
+      for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) taken.add(i + r * GRID.cols + c);
+    });
+    const cells = Array.from({ length: CELLS }, (_, i) => `<div class="cell${S.selection.size ? " armed" : ""}" data-drop="cell" data-p="${p}" data-i="${i}"${taken.has(i) ? "" : ` role="button" tabindex="-1" aria-label="Vazio, ${placeName({ kind: "cell", p, i })}"`}></div>`).join("");
     const dockTiles = L.dock.map((id, i) => tileHTML(id, { kind: "dock", i }, { flip: p === 0 })).join("");
-    const dockEmpty = Array.from({ length: Math.max(0, GRID.dock - L.dock.length) }, (_, k) => `<div class="dock-slot" data-drop="dock" data-i="${L.dock.length + k}"></div>`).join("");
+    const dockEmpty = Array.from({ length: Math.max(0, GRID.dock - L.dock.length) }, (_, k) => `<div class="dock-slot" data-drop="dock" data-i="${L.dock.length + k}" role="button" tabindex="-1" aria-label="Vazio, ${placeName({ kind: "dock", i: L.dock.length + k })}"></div>`).join("");
     const dots = L.pages.map((_, k) => `<i class="${k === p ? "on" : ""}"></i>`).join("");
     return `
       <div class="page" data-flip="page:${esc(page.id)}" data-page="${p}">
@@ -247,9 +264,9 @@ function renderCanvas() {
           <span class="page-num">${String(p + 1).padStart(2, "0")}</span>
           <button class="page-name" type="button" data-act="rename-page" data-p="${p}" title="Renomear página">${esc(page.name)}</button>
           <div class="page-tools">
-            <button type="button" data-act="page-left" data-p="${p}" title="Mover para a esquerda" ${p === 0 ? "disabled" : ""}>←</button>
-            <button type="button" data-act="page-right" data-p="${p}" title="Mover para a direita" ${p === L.pages.length - 1 ? "disabled" : ""}>→</button>
-            <button type="button" data-act="page-del" data-p="${p}" title="Apagar página (itens vão para o banco)">✕</button>
+            <button type="button" data-act="page-left" data-p="${p}" title="Mover para a esquerda" aria-label="Mover ${esc(page.name)} para a esquerda" ${p === 0 ? "disabled" : ""}>←</button>
+            <button type="button" data-act="page-right" data-p="${p}" title="Mover para a direita" aria-label="Mover ${esc(page.name)} para a direita" ${p === L.pages.length - 1 ? "disabled" : ""}>→</button>
+            <button type="button" data-act="page-del" data-p="${p}" title="Apagar página (itens vão para o banco)" aria-label="Apagar ${esc(page.name)}">✕</button>
           </div>
         </div>
         <div class="phone"><div class="screen">
@@ -553,7 +570,7 @@ document.addEventListener("pointerup", (e) => {
 document.addEventListener("pointercancel", () => { cancelDrag(); press = null; endLasso(); });
 
 let lastClick = { id: null, t: 0 };
-function clickTile(p) {
+function clickTile(p, { focus } = {}) {
   const { id, where } = p;
   if (where.kind === "folder" && !S.selection.size) return; // dentro da pasta: só arrastar
   // duplo clique numa pasta abre (feito à mão: o primeiro clique redesenha a tela)
@@ -575,33 +592,33 @@ function clickTile(p) {
     } else if (where.kind === "dock") target = { kind: "dock", i: where.i };
     else if (where.kind === "folder") target = { kind: "folder", fid: where.fid };
     else target = { kind: "bank" };
-    return placeSelection(ids, target);
+    return placeSelection(ids, target, { focus });
   }
   if (S.selection.size === 1 && S.selection.has(id)) S.selection.clear();
   else { S.selection.clear(); S.selection.add(id); }
   render();
 }
 
-function clickBackground(p) {
+function clickBackground(p, { focus } = {}) {
   const cell = p.target.closest?.(".cell");
   const slot = p.target.closest?.(".dock-slot, .dock");
   if (S.selection.size) {
     const ids = orderedSelection();
-    if (cell) return placeSelection(ids, { kind: "cell", p: +cell.dataset.p, i: +cell.dataset.i });
-    if (slot) return placeSelection(ids, { kind: "dock", i: slot.dataset.i != null ? +slot.dataset.i : S.layout.dock.length });
+    if (cell) return placeSelection(ids, { kind: "cell", p: +cell.dataset.p, i: +cell.dataset.i }, { focus });
+    if (slot) return placeSelection(ids, { kind: "dock", i: slot.dataset.i != null ? +slot.dataset.i : S.layout.dock.length }, { focus });
     if (p.target.closest(".bank")) return placeSelection(ids, { kind: "bank" });
     S.selection.clear();
     return render();
   }
 }
 
-function placeSelection(ids, target) {
+function placeSelection(ids, target, { focus } = {}) {
   const res = ids.length === 1 && target.kind !== "cell"
     ? moveItem(S.layout, S.items, ids[0], target)
     : placeGroup(S.layout, S.items, ids, target);
   if (!res.ok) { if (res.msg) toast(res.msg); return; }
   S.selection.clear();
-  commit(res.layout, { stagger: true, label: res.msg || `${ids.length} ${ids.length === 1 ? "item movido" : "itens movidos"}` });
+  commit(res.layout, { stagger: true, focus, label: res.msg || `${ids.length} ${ids.length === 1 ? "item movido" : "itens movidos"}` });
 }
 
 function orderedSelection() {
@@ -778,8 +795,9 @@ function updateCarry() {
 
 // ---------------------------------------------------------------- pastas
 
+let lastFolder = null; // ao fechar, o foco volta para ela
 function openFolder(fid) {
-  S.openFolder = fid;
+  S.openFolder = lastFolder = fid;
   S.selection.clear();
   renderFolder();
   const d = $("#folderSheet");
@@ -802,7 +820,7 @@ function renderFolder() {
   d.innerHTML = `
     <div class="sheet-body">
       <input class="folder-name" value="${esc(f.name)}" maxlength="40" aria-label="Nome da pasta">
-      <div class="folder-grid">${f.apps.map((id, i) => tileHTML(id, { kind: "folder", fid, i }, { flip: false, extra: `<button class="x" type="button" data-act="folder-out" data-id="${esc(id)}" title="Tirar da pasta">×</button>` })).join("")}</div>
+      <div class="folder-grid">${f.apps.map((id, i) => tileHTML(id, { kind: "folder", fid, i }, { flip: false, extra: `<button class="x" type="button" data-act="folder-out" data-id="${esc(id)}" title="Tirar da pasta" aria-label="Tirar ${esc(nameOf(S.layout, S.items, id))} da pasta">×</button>` })).join("")}</div>
     </div>
     <p class="folder-tip">Arraste para reordenar. Solte fora do quadro para mandar ao banco.</p>
     <div class="folder-foot">
@@ -819,7 +837,10 @@ function renderFolder() {
 }
 
 $("#folderSheet").addEventListener("click", (e) => { if (e.target.id === "folderSheet") closeFolder(); });
-$("#folderSheet").addEventListener("close", () => { S.openFolder = null; render(); });
+$("#folderSheet").addEventListener("close", () => {
+  S.openFolder = null;
+  render({ focus: lastFolder && { id: lastFolder } });
+});
 
 // ---------------------------------------------------------------- ações (cliques em botões)
 
@@ -1030,7 +1051,89 @@ $("#askForm").addEventListener("submit", (e) => {
 
 // ---------------------------------------------------------------- teclado
 
+const SPOT = ".tile[data-where]:not([data-where=folder]), .cell[tabindex], .dock-slot";
+
+// O que está em foco, em termos que sobrevivem a desenhar tudo de novo.
+function focusedPlace() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  const page = el.closest(".page")?.dataset.flip;
+  if (el.matches("[data-act][data-p]")) return { act: el.dataset.act, page };
+  if (!el.matches(SPOT)) return null;
+  const { id, i } = el.dataset;
+  return { id, page, p: el.closest(".page")?.dataset.page, i, dock: !!el.closest(".dock") };
+}
+
+function restoreFocus(f) {
+  const spots = (sel, root = document) => $$(sel, root).filter((el) => el.matches(SPOT));
+  // um ponto de Tab por página e um no banco; as setas alcançam o resto
+  $$(".page").forEach((pg) => (spots(".grid .tile", pg)[0] ?? $(".cell[tabindex]", pg))?.setAttribute("tabindex", "0"));
+  $(".bank .tile")?.setAttribute("tabindex", "0");
+  if (!f || $("dialog[open]")) return;
+  const page = f.page && $(`.page[data-flip="${CSS.escape(f.page)}"]`);
+  let el;
+  if (f.act) {
+    el = page && $(`[data-act="${f.act}"]:not([disabled])`, page);
+    el ??= page && $(".page-name", page);
+  } else {
+    const same = f.id ? `.tile[data-id="${CSS.escape(f.id)}"]` : null;
+    el = (same && ((page && spots(same, page)[0]) || spots(same)[0])) || (f.i != null && page && spotAt(+f.p, +f.i, f.dock));
+  }
+  el?.focus({ preventScroll: true });
+}
+
+// O item (ou o lugar vazio) que cobre uma posição da página ou do Dock.
+function spotAt(p, i, dock = false) {
+  const page = $(`.page[data-page="${p}"]`);
+  if (!page) return null;
+  if (dock) return $$(".dock .tile, .dock-slot", page)[i] ?? null;
+  const c = i % GRID.cols, r = Math.floor(i / GRID.cols);
+  return $$(".grid .tile", page).find((t) => {
+    const [w, h] = sizeOf(S.layout, S.items, t.dataset.id);
+    const c0 = +t.dataset.i % GRID.cols, r0 = Math.floor(+t.dataset.i / GRID.cols);
+    return c >= c0 && c < c0 + w && r >= r0 && r < r0 + h;
+  }) ?? $(`.cell[data-i="${i}"]`, page);
+}
+
+function neighbor(el, key) {
+  const step = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
+  if (el.closest(".bank")) {
+    const all = $$(".bank .tile");
+    return step ? all[all.indexOf(el) + step] : key === "ArrowUp" ? spotAt(0, 0, true) : null;
+  }
+  const p = +el.closest(".page").dataset.page, i = +el.dataset.i;
+  if (el.closest(".dock")) {
+    if (step) return i + step < 0 ? spotAt(p - 1, GRID.dock - 1, true) : spotAt(p, i + step, true) ?? spotAt(p + 1, 0, true);
+    return key === "ArrowUp" ? spotAt(p, (GRID.rows - 1) * GRID.cols + Math.min(i, GRID.cols - 1)) : $(".bank .tile");
+  }
+  const [w, h] = el.dataset.id ? sizeOf(S.layout, S.items, el.dataset.id) : [1, 1];
+  const c = i % GRID.cols, r = Math.floor(i / GRID.cols);
+  if (key === "ArrowRight") return c + w < GRID.cols ? spotAt(p, i + w) : spotAt(p + 1, r * GRID.cols);
+  if (key === "ArrowLeft") return c > 0 ? spotAt(p, i - 1) : spotAt(p - 1, r * GRID.cols + GRID.cols - 1);
+  if (key === "ArrowUp") return r > 0 ? spotAt(p, i - GRID.cols) : null;
+  return r + h < GRID.rows ? spotAt(p, i + h * GRID.cols) : spotAt(p, Math.min(c, GRID.dock - 1), true);
+}
+
+// Espaço pega ou devolve um item (dá para pegar vários); Enter solta o que está na mão,
+// abre uma pasta ou pega o item; as setas andam pela página, pelo Dock e pelo banco.
+function spotKey(e) {
+  const el = e.target;
+  if (!el.matches?.(SPOT) || e.metaKey || e.ctrlKey || e.altKey) return false;
+  if (e.key.startsWith("Arrow")) neighbor(el, e.key)?.focus();
+  else if (e.key === " " || e.key === "Enter") {
+    const id = el.dataset.id, hand = orderedSelection();
+    const focus = hand.length ? { ...focusedPlace(), id: hand[0] } : undefined;
+    if (!id) clickBackground({ target: el }, { focus });
+    else if (e.key === " ") clickTile({ id, where: whereOf(el), shift: true });
+    else if (!hand.length && S.layout.folders[id]) openFolder(id);
+    else { lastClick.id = null; clickTile({ id, where: whereOf(el) }, { focus }); }
+  } else return false;
+  e.preventDefault();
+  return true;
+}
+
 document.addEventListener("keydown", (e) => {
+  if (spotKey(e)) return;
   const typing = e.target.closest("input, textarea");
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }

@@ -340,6 +340,14 @@ body.has-update { --update-h: 46px; }
 .tile.selected:nth-child(2n) { animation-delay: -0.6s; }
 .tile.selected:nth-child(3n) { animation-delay: -1.2s; }
 @keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -1.5px; } }
+/* foco do teclado: anel escuro por dentro e claro por fora, visível em qualquer papel de parede */
+.tile:focus, .cell:focus, .dock-slot:focus { outline: none; }
+.tile:focus-visible .icon, .tile:focus-visible .wbody { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 2.5px var(--ink), 0 0 0 7px var(--ink); }
+.cell:focus-visible::after {
+  content: ""; position: absolute; left: calc((var(--cell-w) - var(--icon)) / 2); top: 0; width: var(--icon); height: var(--icon);
+  border-radius: var(--ir); outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 2.5px var(--ink), 0 0 0 7px var(--ink);
+}
+.dock-slot:focus-visible { outline: 3px solid #fff; box-shadow: 0 0 0 6px var(--ink); }
 .tile.origin { opacity: 0.28; }
 .tile.hover .icon { box-shadow: 0 0 0 2.5px #fff, 0 0 0 5px var(--accent); }
 .tile.merge .icon { transform: scale(1.16); box-shadow: 0 0 0 3px var(--accent), 0 10px 22px -8px #000c; }
@@ -621,7 +629,7 @@ body.has-update { --update-h: 46px; }
   background: #d9d4c8; color: #17150f; border: 0; font: 700 12px/20px var(--font-ui); padding: 0;
   opacity: 0; transform: scale(0.6); transition: opacity 140ms, transform 200ms var(--spring); z-index: 2;
 }
-.folder-grid .tile:hover .x { opacity: 1; transform: scale(1); }
+.folder-grid .tile:hover .x, .folder-grid .x:focus-visible { opacity: 1; transform: scale(1); }
 .folder-foot { display: flex; justify-content: space-between; gap: 8px; padding: 14px 20px 18px; }
 .folder-foot .btn { color: #fff; border: 1px solid #ffffff2e; }
 .folder-foot .btn:hover { background: #ffffff14; }
