@@ -559,14 +559,19 @@ export function swipeCost(L, events) {
   return cost;
 }
 
-function costForOrder(seq, order) {
-  // seq: índices de página originais; order[k] = página original na posição k
-  const pos = new Map(order.map((orig, k) => [orig, k]));
-  let cur = 0, cost = 0;
-  for (const p of seq) {
-    const q = pos.get(p);
-    cost += Math.abs(q - cur);
-    cur = q;
+// Quantas vezes o uso vai de uma página para outra: moves[de][para]. Com isso, o custo de
+// cada ordem não depende do número de aberturas.
+function pageMoves(seq, n) {
+  const moves = Array.from({ length: n }, () => Array(n).fill(0));
+  for (let k = 1; k < seq.length; k++) moves[seq[k - 1]][seq[k]]++;
+  return moves;
+}
+
+// order[k] = página original na posição k; o uso começa na primeira posição.
+function costForOrder(moves, first, order) {
+  let cost = Math.max(0, order.indexOf(first));
+  for (let i = 0; i < order.length; i++) {
+    for (let j = i + 1; j < order.length; j++) cost += (moves[order[i]][order[j]] + moves[order[j]][order[i]]) * (j - i);
   }
   return cost;
 }
@@ -605,9 +610,10 @@ export function optimize(layout, items, events, mode = "preserve") {
     const idx = L.pages.map((_, i) => i);
     let order;
     if (L.pages.length <= 7) {
+      const moves = pageMoves(seq, idx.length);
       let best = Infinity;
       for (const perm of permutations(idx)) {
-        const c = costForOrder(seq, perm);
+        const c = costForOrder(moves, seq[0], perm);
         if (c < best) { best = c; order = perm; }
       }
     } else {
