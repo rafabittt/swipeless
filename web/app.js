@@ -280,6 +280,13 @@ function renderButtons() {
   $("#undoBtn").disabled = !S.undo.length;
   $("#redoBtn").disabled = !S.redo.length;
   $("#resetBtn").disabled = JSON.stringify(S.layout) === JSON.stringify(S.initial);
+  const apply = $("#applyBtn"), demo = !!S.device?.demo;
+  const nothing = !diffCount(S.initial, S.layout);
+  apply.disabled = nothing;
+  apply.title = nothing ? "Nada mudou ainda" : "";
+  apply.textContent = demo ? "Ver o que mudaria" : "Aplicar no iPhone";
+  apply.classList.toggle("accent", !demo);
+  apply.classList.toggle("ghost", demo);
   $$("#modeSeg button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === S.mode)));
   $("#modeDesc").textContent = S.mode === "preserve"
     ? "Mantém os apps de cada página juntos. Reordena as páginas e leva os mais usados para baixo, onde o polegar alcança."
@@ -1154,8 +1161,8 @@ function openApply({ bringLibrary = false } = {}) {
     : `<div class="note" style="margin-top:10px">Ao gravar, o iOS coloca na Tela de Início os apps que estavam só na Biblioteca de Apps. Eles entram no fim, depois do seu layout. Para tirá-los de lá, segure o app e toque em Remover App → Remover da Tela de Início.</div>`;
   const d = modal(`
     <div class="sheet-body">
-      <h3>${bringLibrary ? "Trazer apps da Biblioteca" : `Aplicar no ${phone}`}</h3>
-      <p>${bringLibrary ? `Grava o layout no ${phone} e traz para a Tela de Início o que está só na Biblioteca de Apps.` : "Confira o que muda antes de gravar."}</p>
+      <h3>${bringLibrary ? "Trazer apps da Biblioteca" : demo ? "O que mudaria no iPhone" : `Aplicar no ${phone}`}</h3>
+      <p>${bringLibrary ? `Grava o layout no ${phone} e traz para a Tela de Início o que está só na Biblioteca de Apps.` : demo ? "Um resumo das suas mudanças." : "Confira o que muda antes de gravar."}</p>
       <div class="stats">
         <div class="stat"><b>${moved}</b><span>itens mudam de lugar</span></div>
         <div class="stat"><b>${S.initial.pages.length}→${L.pages.length}</b><span>páginas</span></div>
@@ -1170,7 +1177,7 @@ function openApply({ bringLibrary = false } = {}) {
     </div>
     <div class="sheet-actions">
       <button class="btn ghost" type="button" id="exportBtn">Exportar JSON</button>
-      <button class="btn ghost" type="button" data-act="close-modal">Cancelar</button>
+      <button class="btn ghost" type="button" data-act="close-modal" autofocus>Cancelar</button>
       <button class="btn accent" type="button" id="confirmApply" ${demo || (!moved && !bringLibrary) ? "disabled" : ""}>${bringLibrary ? "Trazer agora" : "Aplicar agora"}</button>
     </div>`);
   $("#exportBtn", d).onclick = exportLayout;

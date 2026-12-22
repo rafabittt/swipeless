@@ -88,6 +88,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .btn:active { transform: scale(0.97); }
 a.btn { color: inherit; text-decoration: none; }
 .btn:disabled { opacity: 0.38; pointer-events: none; }
+.btn[title]:disabled { pointer-events: auto; cursor: default; }
 .btn.ghost { border-color: var(--line-2); background: var(--panel); }
 .btn.ghost:hover { border-color: var(--ink-3); }
 .btn.icon { width: 36px; padding: 0; border-color: var(--line-2); background: var(--panel); }
