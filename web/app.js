@@ -338,8 +338,9 @@ function renderPanel() {
   else {
     let pct = Math.round((1 - cur / init) * 100);
     if (cur > 0 && pct === 100) pct = 99;
-    d.classList.add(pct > 0 ? "good" : "bad");
-    d.textContent = pct > 0 ? `${pct}% menos swipes estimados` : `${-pct}% mais swipes estimados`;
+    const less = cur < init, amount = pct === 0 ? "Menos de 1%" : `${Math.abs(pct)}%`;
+    d.classList.add(less ? "good" : "bad");
+    d.textContent = init === 0 ? "Mais swipes do que no início" : `${amount} ${less ? "menos" : "mais"} swipes estimados`;
   }
   $("#usageRange").textContent = ev.length ? `${ev.length.toLocaleString("pt-BR")} aberturas` : "sem dados";
   renderSync();
