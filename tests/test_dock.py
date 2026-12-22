@@ -10,6 +10,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
 TEST_DOMAIN = "io.github.rafabittt.swipeless.docktest"
 os.environ["SWIPELESS_DOCK_DOMAIN"] = TEST_DOMAIN
@@ -74,6 +75,12 @@ class DockTest(unittest.TestCase):
         out = subprocess.run(["defaults", "read", TEST_DOMAIN, "tilesize"], capture_output=True, text=True).stdout
         self.assertEqual(out.strip(), "64")
         self.assertEqual(dock.backups(), [])
+
+    def test_restore_keeps_the_copy_when_the_dock_does_not_change(self):
+        dock.apply(["t3", "t4", "t0", "t2", "t1"], dock.read()["signature"])
+        with mock.patch.object(dock, "_write", return_value=False), self.assertRaises(dock.DockError):
+            dock.restore()
+        self.assertEqual(len(dock.backups()), 1)
 
     def test_same_order_changes_nothing(self):
         d = dock.read()

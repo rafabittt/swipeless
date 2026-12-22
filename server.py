@@ -19,6 +19,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import webbrowser
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -53,19 +54,43 @@ DRAFT_LOCK = threading.Lock()
 DRAFT: dict = {"rev": 0, "source": "none", "layout": None, "items": {}}
 
 
+def _shape_problems(layout: dict) -> list[str]:
+    """Os tipos de cada parte do layout, antes de conferir as regras."""
+    def ids(value, where, empty=False):
+        ok = isinstance(value, list) and all((isinstance(x, str) and x) or (empty and x is None) for x in value)
+        return [] if ok else [f"{where} precisa ser uma lista de ids"]
+
+    pages, folders = layout.get("pages"), layout.get("folders", {})
+    if not isinstance(pages, list) or not pages:
+        return ["layout.pages precisa ter ao menos uma página"]
+    problems = ids(layout.get("dock", []), "dock") + ids(layout.get("bank", []), "bank")
+    for p, page in enumerate(pages):
+        if not isinstance(page, dict):
+            problems.append(f"pages[{p}] precisa ser um objeto")
+            continue
+        problems += [f"pages[{p}].{key} precisa ser um texto" for key in ("id", "name") if not isinstance(page.get(key), str)]
+        problems += ids(page.get("cells"), f"pages[{p}].cells", empty=True)
+    if not isinstance(folders, dict):
+        return problems + ["folders precisa ser um objeto"]
+    for fid, folder in folders.items():
+        if not isinstance(folder, dict) or not isinstance(folder.get("name"), str):
+            problems.append(f"a pasta {fid} precisa de name (texto) e apps (lista)")
+        else:
+            problems += ids(folder.get("apps"), f"folders[{fid}].apps")
+    return problems
+
+
 def validate(layout: dict, items: dict, grid: dict | None = None) -> list[str]:
     """Regras duras do layout. Devolve a lista de problemas (vazia = ok)."""
     grid = grid or DRAFT.get("grid") or {}
     COLS, ROWS, DOCK = grid.get("cols", 4), grid.get("rows", 6), grid.get("dock", 4)
-    problems: list[str] = []
     if not isinstance(layout, dict):
         return ["layout precisa ser um objeto"]
-    pages = layout.get("pages")
-    dock = layout.get("dock", [])
-    bank = layout.get("bank", [])
-    folders = layout.get("folders", {})
-    if not isinstance(pages, list) or not pages:
-        return ["layout.pages precisa ter ao menos uma página"]
+    problems = _shape_problems(layout)
+    if problems:
+        return problems
+    pages, folders = layout["pages"], layout.get("folders", {})
+    dock, bank = layout.get("dock", []), layout.get("bank", [])
     seen: dict[str, str] = {}
 
     def mark(item_id, where):
@@ -74,8 +99,8 @@ def validate(layout: dict, items: dict, grid: dict | None = None) -> list[str]:
         seen[item_id] = where
 
     for p, page in enumerate(pages):
-        cells = page.get("cells")
-        if not isinstance(cells, list) or len(cells) != COLS * ROWS:
+        cells = page["cells"]
+        if len(cells) != COLS * ROWS:
             problems.append(f"pages[{p}].cells precisa ter {COLS * ROWS} posições")
             continue
         occupied = [None] * (COLS * ROWS)
@@ -106,7 +131,7 @@ def validate(layout: dict, items: dict, grid: dict | None = None) -> list[str]:
     for fid, folder in folders.items():
         if fid not in seen:
             problems.append(f"a pasta {fid} não está em nenhuma página, Dock ou banco")
-        apps = folder.get("apps", [])
+        apps = folder["apps"]
         if not apps:
             problems.append(f"a pasta {fid} está vazia")
         for app_id in apps:
@@ -128,9 +153,12 @@ STORE_ICONS = device.ICONS / "store"
 BUNDLE = re.compile(r"^[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$")
 DEMO_BUNDLES = {b for b in re.findall(r'"([^"\s]+)"', (WEB / "demo.js").read_text(encoding="utf-8")) if BUNDLE.match(b)}
 ICON_LOCK = threading.Lock()
+MISS_FOR = 7 * 86400  # app fora da loja: só pergunta de novo depois disso
+_store_retry_at = 0.0  # sem internet: espera um pouco antes de tentar outra vez
 
 
 def store_icon(bundle: str) -> Path | None:
+    global _store_retry_at
     own = device.ICONS / f"{bundle}.png"  # ícone lido do seu iPhone tem prioridade
     if own.is_file():
         return own
@@ -139,7 +167,7 @@ def store_icon(bundle: str) -> Path | None:
     dest, miss = STORE_ICONS / f"{bundle}.png", STORE_ICONS / f"{bundle}.miss"
     if dest.is_file():
         return dest
-    if miss.is_file():
+    if time.time() < _store_retry_at or (miss.is_file() and time.time() - miss.stat().st_mtime < MISS_FOR):
         return None
     STORE_ICONS.mkdir(parents=True, exist_ok=True)
     try:
@@ -151,8 +179,11 @@ def store_icon(bundle: str) -> Path | None:
         art = re.sub(r"/\d+x\d+bb\.(?:jpg|png)$", "/256x256bb.png", art)
         with urlopen(art, timeout=8) as r:
             data = r.read()
-    except Exception:  # sem internet ou app fora da loja: a tela usa o glifo
+    except LookupError:  # app fora da loja: a tela usa o glifo
         miss.touch()
+        return None
+    except Exception:  # sem internet: usa o glifo por enquanto, sem marcar o app como fora da loja
+        _store_retry_at = time.time() + 60
         return None
     with ICON_LOCK:
         tmp = dest.with_suffix(".tmp")
@@ -187,10 +218,14 @@ class Handler(BaseHTTPRequestHandler):
         return bool(origin) and urlparse(origin).netloc.lower() != host.lower()
 
     def read_json(self):
+        """O corpo do pedido. ValueError se não for um objeto JSON."""
         length = int(self.headers.get("Content-Length") or 0)
-        if not length:
-            return {}
-        return json.loads(self.rfile.read(length))
+        if length < 0:
+            raise ValueError("Content-Length inválido")
+        body = json.loads(self.rfile.read(length)) if length else {}
+        if not isinstance(body, dict):
+            raise ValueError("o corpo precisa ser um objeto JSON")
+        return body
 
     def send_file(self, path: Path):
         if not path.is_file():
@@ -279,14 +314,15 @@ class Handler(BaseHTTPRequestHandler):
             return self.send_error(HTTPStatus.NOT_FOUND)
         try:
             body = self.read_json()
-        except json.JSONDecodeError:
+        except ValueError:
             return self.fail("JSON inválido")
-        source = body.get("source", "agent")
+        source = "ui" if body.get("source") == "ui" else "agent"
         with DRAFT_LOCK:
             base = body.get("baseRev")
             if source == "agent" and base is not None and base != DRAFT["rev"]:
                 return self.fail("O layout mudou desde a sua leitura. Leia /api/draft de novo.", HTTPStatus.CONFLICT, rev=DRAFT["rev"])
-            items = body.get("items") or DRAFT["items"]
+            # a lista de itens é a do aparelho lido: só a interface manda
+            items = body.get("items") or DRAFT["items"] if source == "ui" else DRAFT["items"]
             layout = body.get("layout")
             if source == "agent":
                 problems = validate(layout, items)
@@ -309,6 +345,9 @@ class Handler(BaseHTTPRequestHandler):
             return self.fail(DEMO_DOCK_REFUSED, HTTPStatus.FORBIDDEN, demo=True)
         try:
             body = self.read_json()
+        except ValueError:
+            return self.fail("JSON inválido")
+        try:
             if path == "/api/open-privacy":
                 subprocess.run(["open", "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles"], check=False)
                 return self.send_json({"ok": True})

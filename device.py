@@ -9,9 +9,9 @@ from __future__ import annotations
 
 import asyncio
 import inspect
-import json
 import plistlib
 import re
+import threading
 import time
 from pathlib import Path
 from typing import Any
@@ -20,6 +20,7 @@ HOME = Path.home() / ".swipeless"
 ICONS = HOME / "icons"
 BACKUPS = HOME / "backups"
 LAST_READ = HOME / "last_read.plist"  # plist preserva datas e tipos do SpringBoard
+BUSY = threading.Lock()  # uma leitura ou gravação por vez
 
 try:  # pymobiledevice3 é opcional
     from pymobiledevice3 import usbmux
@@ -221,9 +222,10 @@ def grid_from_metrics(m: dict[str, Any] | None) -> dict[str, Any]:
     }
 
 
-def to_icon_state(layout: dict[str, Any], raw: dict[str, Any]) -> list[Any]:
+def to_icon_state(layout: dict[str, Any], raw: dict[str, Any], folder_page: int = 9) -> list[Any]:
     """{layout} do editor -> iconState. As páginas vão em ordem de leitura (o iOS
-    empacota os ícones; lacunas não são preservadas neste MVP)."""
+    empacota os ícones; lacunas não são preservadas neste MVP).
+    `folder_page`: quantos apps cabem numa página de pasta deste aparelho."""
     folders = layout.get("folders", {})
     if layout.get("bank"):
         raise DeviceError("Esvazie o Banco de Apps antes de aplicar.")
@@ -234,8 +236,8 @@ def to_icon_state(layout: dict[str, Any], raw: dict[str, Any]) -> list[Any]:
             base = dict(raw.get(item_id) or {"listType": "folder"})
             base["listType"] = "folder"
             base["displayName"] = folder["name"]
-            apps = [encode(a) for a in folder["apps"] if a in raw]
-            base["iconLists"] = [apps[i : i + 9] for i in range(0, len(apps), 9)] or [[]]
+            apps = [encode(a) for a in folder["apps"]]
+            base["iconLists"] = [apps[i : i + folder_page] for i in range(0, len(apps), folder_page)] or [[]]
             return base
         if item_id not in raw:
             raise DeviceError(f"Item desconhecido: {item_id}")
@@ -297,7 +299,8 @@ async def _read() -> dict[str, Any]:
 
 
 def read() -> dict[str, Any]:
-    return run(_read())
+    with BUSY:
+        return run(_read())
 
 
 def _identity(entry: Any) -> str:
@@ -320,34 +323,22 @@ def signature(state: list[Any]) -> list[Any]:
     return [[enc(e) for e in page] for page in state]
 
 
-def _all_apps(state: list[Any]) -> set[str]:
-    out: set[str] = set()
-    def walk(e):
-        if isinstance(e, dict) and _kind(e) == "folder":
-            for page in e.get("iconLists", []):
-                for x in page:
-                    walk(x)
-        else:
-            out.add(_identity(e))
+def _entries(state: list[Any]):
+    """Apps e widgets do layout, também os que estão dentro de pastas."""
     for page in state:
         for e in page:
-            walk(e)
-    return out
+            if isinstance(e, dict) and _kind(e) == "folder":
+                yield from _entries(e.get("iconLists", []))
+            else:
+                yield e
+
+
+def _all_apps(state: list[Any]) -> set[str]:
+    return {_identity(e) for e in _entries(state)}
 
 
 def _names(state: list[Any]) -> dict[str, str]:
-    out: dict[str, str] = {}
-    def walk(e):
-        if isinstance(e, dict) and _kind(e) == "folder":
-            for page in e.get("iconLists", []):
-                for x in page:
-                    walk(x)
-        elif isinstance(e, dict):
-            out[_identity(e)] = _clean(e.get("displayName") or _identity(e))
-    for page in state:
-        for e in page:
-            walk(e)
-    return out
+    return {_identity(e): _clean(e.get("displayName") or _identity(e)) for e in _entries(state) if isinstance(e, dict)}
 
 
 def _report(sent: list[Any], after: list[Any]) -> dict[str, Any]:
@@ -388,9 +379,11 @@ async def _read_state() -> list[Any]:
         await _maybe(ld.close())
 
 
-async def _write(state: list[Any], read_state: list[Any]) -> dict[str, Any]:
+async def _write(state: list[Any], read_state: list[Any] | None = None) -> dict[str, Any]:
+    """Guarda uma cópia do layout atual, grava `state` e confere. Com `read_state`, recusa se o
+    iPhone mudou desde aquela leitura."""
     current = await _read_state()
-    if _all_apps(current) != _all_apps(read_state):
+    if read_state is not None and _all_apps(current) != _all_apps(read_state):
         raise DeviceError("O iPhone mudou desde a leitura (apps instalados, removidos ou widgets alterados). Clique em Ler iPhone de novo.")
     BACKUPS.mkdir(parents=True, exist_ok=True)
     name = time.strftime("%Y-%m-%d_%H-%M-%S") + ".plist"
@@ -406,8 +399,14 @@ def apply(layout: dict[str, Any]) -> dict[str, Any]:
         raise DeviceError("Instale o pymobiledevice3 para aplicar no iPhone.")
     if not LAST_READ.exists():
         raise DeviceError("Leia o iPhone antes de aplicar.")
-    last = plistlib.loads(LAST_READ.read_bytes())
-    return run(_write(to_icon_state(layout, last["raw"]), last["state"]))
+    with BUSY:
+        last = plistlib.loads(LAST_READ.read_bytes())
+        grid = last["meta"].get("grid") or {}
+        state = to_icon_state(layout, last["raw"], grid.get("folderCols", 3) * grid.get("folderRows", 3))
+        missing = _all_apps(last["state"]) - _all_apps(state)
+        if missing:
+            raise DeviceError(f"O rascunho não tem {len(missing)} item(ns) que estão no iPhone. Clique em Ler iPhone de novo.")
+        return run(_write(state, last["state"]))
 
 
 def backups() -> list[dict[str, Any]]:
@@ -416,17 +415,11 @@ def backups() -> list[dict[str, Any]]:
     return [{"name": p.name, "size": p.stat().st_size} for p in sorted(BACKUPS.glob("*.plist"), reverse=True)]
 
 
-async def _restore(state: list[Any]) -> dict[str, Any]:
-    await _send_state(state)
-    await asyncio.sleep(1.5)
-    after = await _read_state()
-    return {"ok": True, **_report(state, after)}
-
-
 def restore(name: str) -> dict[str, Any]:
     if not AVAILABLE:
         raise DeviceError("Instale o pymobiledevice3 para restaurar.")
     path = BACKUPS / Path(name).name
     if not path.exists():
         raise DeviceError("Backup não encontrado.")
-    return run(_restore(plistlib.loads(path.read_bytes())))
+    with BUSY:
+        return run(_write(plistlib.loads(path.read_bytes())))

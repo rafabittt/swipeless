@@ -62,7 +62,7 @@ class UsageError(Exception):
 # ------------------------------------------------------------------ SEGB
 
 
-def _segb1(data: bytes, rel_end: bool) -> list[tuple[float | None, bytes, bool]]:
+def _segb1(data: bytes) -> list[tuple[float | None, bytes, bool]]:
     """SEGB v1: cabeçalho de 56 bytes ("SEGB" no byte 52); registros de 32 bytes + dados, alinhados em 8."""
     out = []
     end = struct.unpack_from("<i", data, 0)[0]
@@ -106,16 +106,16 @@ def segb_records(data: bytes) -> list[tuple[float | None, bytes]]:
     """Registros gravados de um arquivo SEGB. Tenta as leituras possíveis e fica com a que
     passa no CRC; se nenhuma passar, fica com a que tem mais mensagens protobuf válidas."""
     if data[:4] == b"SEGB":
-        reader = _segb2
+        readers = [lambda: _segb2(data, True), lambda: _segb2(data, False)]
     elif len(data) >= 56 and data[52:56] == b"SEGB":
-        reader = _segb1
+        readers = [lambda: _segb1(data)]
     else:
         return []
     best: list[tuple[float | None, bytes, bool]] = []
     best_score = (-1, -1)
-    for rel in (True, False):
+    for reader in readers:
         try:
-            recs = reader(data, rel)
+            recs = reader()
         except struct.error:
             continue
         score = (sum(ok for *_, ok in recs), sum(_pb(p) is not None for _, p, _ in recs))
@@ -375,10 +375,6 @@ def blocked_folders() -> tuple[list[Path], bool]:
         except OSError:
             pass  # ainda não existe: o Mac nunca sincronizou
     return blocked, readable
-
-
-def check_access() -> bool:
-    return not blocked_folders()[0]
 
 
 def _needs_access(blocked: list[Path], partial: bool) -> NeedsAccess:

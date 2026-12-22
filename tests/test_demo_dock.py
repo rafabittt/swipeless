@@ -71,7 +71,7 @@ class DemoServerTest(unittest.TestCase):
     def setUp(self):
         patches = [mock.patch.object(server, "APP_MODE", False), mock.patch.object(server.device, "AVAILABLE", False)]
         patches += [mock.patch.object(dock, n, trap(n))
-                    for n in ("read", "usage_by_app", "icon", "apply", "restore", "_export", "_import", "_restart_dock", "_backup")]
+                    for n in ("read", "usage_by_app", "icon", "apply", "restore", "_export", "_write", "_restart_dock", "_backup")]
         patches.append(mock.patch.object(dock.subprocess, "run", trap("subprocess.run")))
         for p in patches:
             p.start()

@@ -79,12 +79,6 @@ export function locate(L, id) {
   return null;
 }
 
-export function allPlaced(L) {
-  const ids = [];
-  L.pages.forEach((p) => p.cells.forEach((id) => id && ids.push(id)));
-  return ids.concat(L.dock, L.bank);
-}
-
 export function pageIsEmpty(page) {
   return page.cells.every((c) => !c);
 }
@@ -221,7 +215,6 @@ function swap(L, items, id, src, occupant, dest) {
   put(L, items, id, dest);
   // o item deslocado vai para onde o outro estava (uma pasta não entra em pasta)
   let back = src;
-  if (src.kind === "dock" && dest.kind === "dock") back = src;
   if (src.kind === "folder" && kindOf(L, items, occupant) !== "app") back = { kind: "bank", i: L.bank.length };
   put(L, items, occupant, back);
   cleanFolders(L);
@@ -247,11 +240,17 @@ export function placeGroup(layout, items, ids, target) {
     apps.forEach((id) => { detach(L, id); L.folders[target.fid].apps.push(id); });
   } else if (target.kind === "dock") {
     let at = target.i ?? L.dock.length;
-    for (const id of ids) {
-      if (kindOf(L, items, id) === "widget" || L.dock.includes(id)) continue;
-      if (L.dock.length >= GRID.dock) break;
+    const going = ids.filter((id) => kindOf(L, items, id) !== "widget" && !L.dock.includes(id));
+    if (!going.length) return no(ids.some((id) => kindOf(L, items, id) === "widget") ? "Widgets não vão no Dock" : undefined);
+    const free = Math.max(0, GRID.dock - L.dock.length);
+    if (!free) return no("O Dock está cheio");
+    for (const id of going.slice(0, free)) {
       detach(L, id);
       L.dock.splice(Math.min(at++, L.dock.length), 0, id);
+    }
+    if (going.length > free) {
+      cleanFolders(L);
+      return ok(L, `Só ${free === 1 ? "coube 1" : `couberam ${free}`} de ${going.length} no Dock`);
     }
   } else {
     ids.forEach((id) => detach(L, id));
@@ -442,16 +441,19 @@ export function sortAZ(layout, items) {
   return ok(L, "Apps em ordem alfabética");
 }
 
-export function hexToHsl(hex) {
-  const n = parseInt((hex || "#888888").slice(1), 16);
-  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  const l = (max + min) / 2;
+export function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
   if (max === min) return [0, 0, l];
   const d = max - min;
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [h * 60, s, l];
+}
+
+export function hexToHsl(hex) {
+  const n = parseInt((hex || "#888888").slice(1), 16);
+  return rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
 }
 
 export function colorKey(hex) {
@@ -470,6 +472,7 @@ export function sortByColor(layout, items) {
 }
 
 export function foldersByType(layout, items) {
+  if (!Object.values(items).some((it) => it.cat)) return no("O iPhone não informa o tipo dos apps. Para separar por tipo, conecte um agente de IA");
   const L = clone(layout);
   const loose = liftLoose(L, items);
   const groups = new Map();
@@ -482,13 +485,15 @@ export function foldersByType(layout, items) {
     groups.get(cat).push(id);
   }
   const placed = [];
+  let joined = 0;
   for (const [cat, ids] of groups) {
-    if (ids.length < 2) { singles.push(...ids); continue; }
-    const existing = Object.entries(L.folders).find(([, f]) => f.name === cat);
-    if (existing && singles.includes(existing[0])) {
-      existing[1].apps.push(...ids);
+    const existing = Object.values(L.folders).find((f) => f.name === cat); // na página, no Dock ou no banco
+    if (existing) {
+      existing.apps.push(...ids);
+      joined += ids.length;
       continue;
     }
+    if (ids.length < 2) { singles.push(...ids); continue; }
     const fid = uid("fold-");
     L.folders[fid] = { name: cat, apps: ids.sort((a, b) => collator.compare(nameOf(L, items, a), nameOf(L, items, b))) };
     placed.push(fid);
@@ -497,7 +502,10 @@ export function foldersByType(layout, items) {
     .sort((a, b) => collator.compare(nameOf(L, items, a), nameOf(L, items, b)))
     .concat(singles.filter((id) => !L.folders[id]).sort((a, b) => collator.compare(nameOf(L, items, a), nameOf(L, items, b))));
   reflow(L, items, ordered);
-  return ok(L, `${placed.length} pastas criadas por tipo`);
+  const n = placed.length;
+  if (n) return ok(L, `${n} ${n === 1 ? "pasta criada" : "pastas criadas"} por tipo`);
+  if (joined) return ok(L, `${joined} ${joined === 1 ? "app guardado" : "apps guardados"} nas pastas do mesmo tipo`);
+  return no("Não há apps soltos do mesmo tipo para juntar");
 }
 
 // ---------------------------------------------------------------- uso e swipes
@@ -547,14 +555,25 @@ export function swipeCost(L, events) {
   return cost;
 }
 
-function costForOrder(seq, order) {
-  // seq: índices de página originais; order[k] = página original na posição k
-  const pos = new Map(order.map((orig, k) => [orig, k]));
-  let cur = 0, cost = 0;
-  for (const p of seq) {
-    const q = pos.get(p);
-    cost += Math.abs(q - cur);
-    cur = q;
+// Aberturas de apps que estão dentro de pastas: cada uma pede um toque a mais, que swipeCost não conta.
+export function folderOpens(L, events) {
+  const inside = new Set(Object.values(L.folders).flatMap((f) => f.apps));
+  return events.filter((e) => inside.has(e)).length;
+}
+
+// Quantas vezes o uso vai de uma página para outra: moves[de][para]. Com isso, o custo de
+// cada ordem não depende do número de aberturas.
+function pageMoves(seq, n) {
+  const moves = Array.from({ length: n }, () => Array(n).fill(0));
+  for (let k = 1; k < seq.length; k++) moves[seq[k - 1]][seq[k]]++;
+  return moves;
+}
+
+// order[k] = página original na posição k; o uso começa na primeira posição.
+function costForOrder(moves, first, order) {
+  let cost = Math.max(0, order.indexOf(first));
+  for (let i = 0; i < order.length; i++) {
+    for (let j = i + 1; j < order.length; j++) cost += (moves[order[i]][order[j]] + moves[order[j]][order[i]]) * (j - i);
   }
   return cost;
 }
@@ -593,9 +612,10 @@ export function optimize(layout, items, events, mode = "preserve") {
     const idx = L.pages.map((_, i) => i);
     let order;
     if (L.pages.length <= 7) {
+      const moves = pageMoves(seq, idx.length);
       let best = Infinity;
       for (const perm of permutations(idx)) {
-        const c = costForOrder(seq, perm);
+        const c = costForOrder(moves, seq[0], perm);
         if (c < best) { best = c; order = perm; }
       }
     } else {

@@ -30,3 +30,5 @@ jobs:
         run: for f in web/*.js; do node --check "$f"; done
       - name: Run tests
         run: python -m unittest discover -s tests -v
+      - name: Run the layout engine's tests
+        run: node --test tests/*.test.mjs
