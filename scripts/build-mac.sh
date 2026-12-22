@@ -9,7 +9,7 @@
 # Sem mais nada, assina só localmente (ad hoc): serve para testar.
 # Para publicar, assine com Developer ID e notarize na Apple:
 #
-#   SIGN_ID="Developer ID Application" sh scripts/build-mac.sh 0.1.7
+#   SIGN_ID="Developer ID Application" sh scripts/build-mac.sh 0.1.8
 #
 # Precisa (uma vez) do certificado "Developer ID Application" no Keychain e de um perfil
 # do notarytool (padrão legroom-notary, o mesmo do Legroom; troque com NOTARY_PROFILE=<perfil>):

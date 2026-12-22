@@ -1,8 +1,8 @@
 // Swipeless · Dock do Mac: prévia, arrumações e Aplicar. Tudo fica neste Mac.
 
-const $ = (s, el = document) => el.querySelector(s);
-const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+import { hexToHsl, rgbToHsl } from "./engine.js";
+import { $, $$, esc } from "./util.js";
+
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const collator = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
 const STORE = "swipeless:dock:v1";
@@ -42,6 +42,8 @@ async function readDock({ keepOrder = true } = {}) {
     S.finderIcon = d.finderIcon || null;
     S.demo = !!d.demo;
     const saved = keepOrder ? loadDraft(d.signature) : null;
+    // os ids são posições no Dock: com outra ordem, "t0" é outro app
+    if (d.signature !== S.signature) { S.colors = {}; S.usage = null; }
     S.signature = d.signature;
     S.order = saved || [...S.base];
     caption.textContent = S.demo
@@ -84,16 +86,6 @@ function persist() {
 
 // ---------------------------------------------------------------- cores dos ícones
 
-function rgbToHsl(r, g, b) {
-  r /= 255; g /= 255; b /= 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
-  if (max === min) return [0, 0, l];
-  const d = max - min;
-  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
-  return [h * 60, s, l];
-}
-
 // A cor que domina o ícone (não a média: vermelho + azul não vira roxo).
 // Volta 0-359 começando nos vermelhos; ícones quase sem cor ficam no fim, do claro ao escuro.
 function colorKeyOf(img) {
@@ -128,19 +120,19 @@ function colorKeyOf(img) {
 
 // Ícone desenhado (demonstração): a cor do fundo dá a chave, na mesma escala de colorKeyOf.
 function colorKeyOfHex(hex) {
-  const n = parseInt(hex.slice(1), 16);
-  const [h, s, l] = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
+  const [h, s, l] = hexToHsl(hex);
   if (s < 0.3 || l < 0.14 || l > 0.9) return 1000 + (1 - l) * 100;
   return (Math.floor(h / 10) * 10 + 5 + 15) % 360;
 }
 
 function loadColors() {
+  const colors = S.colors;
   for (const it of apps()) {
-    if (it.color && S.colors[it.id] === undefined) S.colors[it.id] = colorKeyOfHex(it.color);
-    if (!it.icon || S.colors[it.id] !== undefined) continue;
+    if (it.color && colors[it.id] === undefined) colors[it.id] = colorKeyOfHex(it.color);
+    if (!it.icon || colors[it.id] !== undefined) continue;
     const img = new Image();
-    img.onload = () => { S.colors[it.id] = colorKeyOf(img); };
-    img.onerror = () => { S.colors[it.id] = 1000; };
+    img.onload = () => { colors[it.id] = colorKeyOf(img); };
+    img.onerror = () => { colors[it.id] = 1000; };
     img.src = it.icon;
   }
 }
@@ -208,8 +200,7 @@ function letterTile(it) {
 
 // Ícone de brinquedo da demonstração: cor e glifo, como no iPhone de demonstração.
 function glyphTile(it) {
-  const n = parseInt(it.color.slice(1), 16);
-  const light = rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255)[2] > 0.78;
+  const light = hexToHsl(it.color)[2] > 0.78;
   return `<span class="dicon letter drawn${light ? " light" : ""}${it.glyph.length > 1 ? " long" : ""}" style="background:${esc(it.color)}">${esc(it.glyph)}</span>`;
 }
 

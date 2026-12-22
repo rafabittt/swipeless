@@ -4,7 +4,7 @@ O Swipeless expõe o rascunho do layout numa API HTTP local. Um agente lê, rees
 e devolve; a pessoa vê a mudança na tela na hora e decide se aplica no iPhone.
 **Nenhuma rota de agente grava no iPhone.** Só o botão Aplicar faz isso.
 
-Servidor: `http://127.0.0.1:5178` (precisa estar com a página aberta).
+Servidor: `http://127.0.0.1:5178` pelo código, ou `http://127.0.0.1:5188` no Swipeless.app (precisa estar com a página aberta).
 
 ## Ler
 

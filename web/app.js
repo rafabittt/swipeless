@@ -1,13 +1,12 @@
 import {
   GRID, CELLS, setGrid, conform, clone, kindOf, nameOf, sizeOf, locate, moveItem, placeGroup, createFolderFrom,
   dissolveFolder, renameFolder, renamePage, addPage, deletePage, movePage, sortAZ, sortByColor, unfoldAll, flowInto,
-  foldersByType, optimize, swipeCost, usageCounts, pageMap, diffCount, hexToHsl,
+  foldersByType, optimize, swipeCost, folderOpens, usageCounts, pageMap, diffCount, hexToHsl,
 } from "./engine.js";
 import { buildDemo } from "./demo.js";
+import { INTENT_LABELS, understand } from "./intents.js";
+import { $, $$, esc } from "./util.js";
 
-const $ = (s, el = document) => el.querySelector(s);
-const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPRING = "cubic-bezier(0.22, 1.2, 0.36, 1)";
 const STORE = "swipeless:v1";
@@ -128,7 +127,9 @@ function persist() {
   try { localStorage.setItem(STORE, JSON.stringify({ items, layout, initial, events, device, mode, usageSource })); } catch {}
 }
 
-function commit(next, opts = {}) {
+// push: false quando o layout veio do servidor (devolver o eco mudaria o rev, e o próximo
+// pedido do agente voltaria com 409 sem ninguém ter mexido).
+function commit(next, { push = true, ...opts } = {}) {
   if (JSON.stringify(next) === JSON.stringify(S.layout)) return render(opts);
   S.undo.push(S.layout);
   if (S.undo.length > 300) S.undo.shift();
@@ -139,7 +140,7 @@ function commit(next, opts = {}) {
   persist();
   render(opts);
   if (opts.label) toast(opts.label, { undo: true });
-  pushDraft();
+  if (push) pushDraft();
 }
 
 function undo() {
@@ -179,11 +180,6 @@ function iconInner(id) {
   return glyph;
 }
 
-function iconStyle(id) {
-  const it = S.items[id] || {};
-  return it.icon ? `background:${it.color || "#333"}` : `background:${it.color || "#555"}`;
-}
-
 function miniIcon(id, cls = "mini") {
   const it = S.items[id] || {};
   if (it.icon) return `<span class="${cls}" style="background:${it.color || "#666"}"><img src="${esc(it.icon)}" alt="" draggable="false" onerror="this.remove()"></span>`;
@@ -199,6 +195,12 @@ function widgetBody(it) {
   return `<div class="wbody generic">${icon}<div class="w-city">${esc(it.name)}</div></div>`;
 }
 
+// O lugar em palavras, para quem ouve a tela: "página 1, linha 2, coluna 3".
+function placeName({ kind, p, i }) {
+  if (kind === "cell") return `página ${p + 1}, linha ${Math.floor(i / GRID.cols) + 1}, coluna ${(i % GRID.cols) + 1}`;
+  return kind === "dock" ? `Dock, posição ${i + 1}` : "Banco de Apps";
+}
+
 function tileHTML(id, where, { flip = true, style = "", extra = "" } = {}) {
   const L = S.layout;
   const kind = kindOf(L, S.items, id);
@@ -206,22 +208,26 @@ function tileHTML(id, where, { flip = true, style = "", extra = "" } = {}) {
   const flipAttr = flip ? ` data-flip="${esc(id)}"` : "";
   const attrs = `data-id="${esc(id)}" data-where="${where.kind}"${where.p != null ? ` data-p="${where.p}"` : ""}${where.i != null ? ` data-i="${where.i}"` : ""}${where.fid ? ` data-fid="${esc(where.fid)}"` : ""}${flipAttr}`;
   const name = esc(nameOf(L, S.items, id));
+  const what = kind === "folder" ? `, pasta com ${L.folders[id].apps.length} ${L.folders[id].apps.length === 1 ? "app" : "apps"}` : kind === "widget" ? ", widget" : "";
+  // dentro da pasta só o × é um botão; fora dela, um Tab por página e as setas andam nela
+  const access = where.kind === "folder" ? "" : ` role="button" tabindex="-1" aria-pressed="${!!sel}" aria-label="${name}${what}, ${placeName(where)}"`;
   if (kind === "folder") {
     const minis = L.folders[id].apps.slice(0, GRID.folderPage).map((a) => miniIcon(a)).join("");
-    return `<div class="tile folder${sel}" ${attrs} style="${style}" title="${name} · clique duas vezes para abrir"><div class="icon">${minis}</div><span class="label">${name}</span>${extra}</div>`;
+    return `<div class="tile folder${sel}" ${attrs}${access} style="${style}" title="${name} · clique duas vezes para abrir"><div class="icon">${minis}</div><span class="label">${name}</span>${extra}</div>`;
   }
   if (kind === "widget") {
-    return `<div class="tile widget${sel}" ${attrs} style="${style}" title="Widget ${name}">${widgetBody(S.items[id])}<span class="label">${name}</span>${extra}</div>`;
+    return `<div class="tile widget${sel}" ${attrs}${access} style="${style}" title="Widget ${name}">${widgetBody(S.items[id])}<span class="label">${name}</span>${extra}</div>`;
   }
   const it = S.items[id] || {};
   const light = isLight(it.color) ? " light" : "";
-  return `<div class="tile app${sel}" ${attrs} style="${style}" title="${name}"><div class="icon${light}" style="${iconStyle(id)}">${iconInner(id)}</div><span class="label">${it.offloaded ? "☁︎ " : ""}${name}</span>${extra}</div>`;
+  return `<div class="tile app${sel}" ${attrs}${access} style="${style}" title="${name}"><div class="icon${light}" style="background:${it.color || (it.icon ? "#333" : "#555")}">${iconInner(id)}</div><span class="label">${it.offloaded ? "☁︎ " : ""}${name}</span>${extra}</div>`;
 }
 
 // ---------------------------------------------------------------- render
 
 function render(opts = {}) {
   const before = snapshot();
+  const focus = focusedPlace();
   applyDevice();
   renderCanvas();
   renderBank();
@@ -229,6 +235,7 @@ function render(opts = {}) {
   if (S.openFolder) renderFolder();
   renderPanel();
   renderButtons();
+  restoreFocus(opts.focus ?? focus);
   playFlip(before, opts);
 }
 
@@ -241,9 +248,15 @@ function renderCanvas() {
       const c = i % GRID.cols, r = Math.floor(i / GRID.cols);
       return tileHTML(id, { kind: "cell", p, i }, { style: `grid-column:${c + 1} / span ${w};grid-row:${r + 1} / span ${h}` });
     }).join("");
-    const cells = Array.from({ length: CELLS }, (_, i) => `<div class="cell${S.selection.size ? " armed" : ""}" data-drop="cell" data-p="${p}" data-i="${i}"></div>`).join("");
+    const taken = new Set();
+    page.cells.forEach((id, i) => {
+      if (!id) return;
+      const [w, h] = sizeOf(L, S.items, id);
+      for (let r = 0; r < h; r++) for (let c = 0; c < w; c++) taken.add(i + r * GRID.cols + c);
+    });
+    const cells = Array.from({ length: CELLS }, (_, i) => `<div class="cell${S.selection.size ? " armed" : ""}" data-drop="cell" data-p="${p}" data-i="${i}"${taken.has(i) ? "" : ` role="button" tabindex="-1" aria-label="Vazio, ${placeName({ kind: "cell", p, i })}"`}></div>`).join("");
     const dockTiles = L.dock.map((id, i) => tileHTML(id, { kind: "dock", i }, { flip: p === 0 })).join("");
-    const dockEmpty = Array.from({ length: Math.max(0, GRID.dock - L.dock.length) }, (_, k) => `<div class="dock-slot" data-drop="dock" data-i="${L.dock.length + k}"></div>`).join("");
+    const dockEmpty = Array.from({ length: Math.max(0, GRID.dock - L.dock.length) }, (_, k) => `<div class="dock-slot" data-drop="dock" data-i="${L.dock.length + k}" role="button" tabindex="-1" aria-label="Vazio, ${placeName({ kind: "dock", i: L.dock.length + k })}"></div>`).join("");
     const dots = L.pages.map((_, k) => `<i class="${k === p ? "on" : ""}"></i>`).join("");
     return `
       <div class="page" data-flip="page:${esc(page.id)}" data-page="${p}">
@@ -251,9 +264,9 @@ function renderCanvas() {
           <span class="page-num">${String(p + 1).padStart(2, "0")}</span>
           <button class="page-name" type="button" data-act="rename-page" data-p="${p}" title="Renomear página">${esc(page.name)}</button>
           <div class="page-tools">
-            <button type="button" data-act="page-left" data-p="${p}" title="Mover para a esquerda" ${p === 0 ? "disabled" : ""}>←</button>
-            <button type="button" data-act="page-right" data-p="${p}" title="Mover para a direita" ${p === L.pages.length - 1 ? "disabled" : ""}>→</button>
-            <button type="button" data-act="page-del" data-p="${p}" title="Apagar página (itens vão para o banco)">✕</button>
+            <button type="button" data-act="page-left" data-p="${p}" title="Mover para a esquerda" aria-label="Mover ${esc(page.name)} para a esquerda" ${p === 0 ? "disabled" : ""}>←</button>
+            <button type="button" data-act="page-right" data-p="${p}" title="Mover para a direita" aria-label="Mover ${esc(page.name)} para a direita" ${p === L.pages.length - 1 ? "disabled" : ""}>→</button>
+            <button type="button" data-act="page-del" data-p="${p}" title="Apagar página (itens vão para o banco)" aria-label="Apagar ${esc(page.name)}">✕</button>
           </div>
         </div>
         <div class="phone"><div class="screen">
@@ -273,7 +286,11 @@ function renderBank() {
   const grid = $("#bankGrid");
   grid.innerHTML = L.bank.length
     ? L.bank.map((id, i) => tileHTML(id, { kind: "bank", i })).join("")
-    : `<span class="bank-empty">Vazio. Arraste apps para cá enquanto decide onde vão.</span>`;
+    : "";
+  $("#bank").classList.toggle("empty", !L.bank.length);
+  $("#bankHint").textContent = L.bank.length
+    ? "O Aplicar só libera com o banco vazio."
+    : "Vazio. Arraste apps para cá enquanto decide onde vão.";
   const count = $("#bankCount");
   count.textContent = L.bank.length;
   count.classList.toggle("full", L.bank.length > 0);
@@ -284,6 +301,13 @@ function renderButtons() {
   $("#undoBtn").disabled = !S.undo.length;
   $("#redoBtn").disabled = !S.redo.length;
   $("#resetBtn").disabled = JSON.stringify(S.layout) === JSON.stringify(S.initial);
+  const apply = $("#applyBtn"), demo = !!S.device?.demo;
+  const nothing = !diffCount(S.initial, S.layout);
+  apply.disabled = nothing;
+  apply.title = nothing ? "Nada mudou ainda" : "";
+  apply.textContent = demo ? "Ver o que mudaria" : "Aplicar no iPhone";
+  apply.classList.toggle("accent", !demo);
+  apply.classList.toggle("ghost", demo);
   $$("#modeSeg button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.mode === S.mode)));
   $("#modeDesc").textContent = S.mode === "preserve"
     ? "Mantém os apps de cada página juntos. Reordena as páginas e leva os mais usados para baixo, onde o polegar alcança."
@@ -306,6 +330,14 @@ function renderSelection() {
 
 // ---------------------------------------------------------------- painel
 
+// Guardar apps em pastas baixa os swipes, mas cada abertura passa a pedir um toque a mais.
+function extraFolderOpens() {
+  return Math.max(0, folderOpens(S.layout, S.events) - folderOpens(S.initial, S.events));
+}
+const folderWarning = (n) => n === 1
+  ? "1 abertura agora pede abrir uma pasta."
+  : `${n.toLocaleString("pt-BR")} aberturas agora pedem abrir uma pasta.`;
+
 function renderPanel() {
   const ev = S.events;
   const init = swipeCost(S.initial, ev);
@@ -319,12 +351,17 @@ function renderPanel() {
   d.className = "delta";
   if (!ev.length) { d.classList.add("muted"); d.textContent = "Sem dados de uso. Importe o uso para estimar."; }
   else if (cur == null) { d.classList.add("muted"); d.textContent = "Tire do banco os apps que você usa para estimar."; }
+  else if (cur <= init && extraFolderOpens()) {
+    d.classList.add("muted");
+    d.textContent = `${cur < init ? "Menos páginas para passar" : "Mesmo número de swipes do início"}, mas ${folderWarning(extraFolderOpens())}`;
+  }
   else if (init === cur) { d.classList.add("muted"); d.textContent = "Mesmo número de swipes do início"; }
   else {
     let pct = Math.round((1 - cur / init) * 100);
     if (cur > 0 && pct === 100) pct = 99;
-    d.classList.add(pct > 0 ? "good" : "bad");
-    d.textContent = pct > 0 ? `${pct}% menos swipes estimados` : `${-pct}% mais swipes estimados`;
+    const less = cur < init, amount = pct === 0 ? "Menos de 1%" : `${Math.abs(pct)}%`;
+    d.classList.add(less ? "good" : "bad");
+    d.textContent = init === 0 ? "Mais swipes do que no início" : `${amount} ${less ? "menos" : "mais"} swipes estimados`;
   }
   $("#usageRange").textContent = ev.length ? `${ev.length.toLocaleString("pt-BR")} aberturas` : "sem dados";
   renderSync();
@@ -352,6 +389,11 @@ const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-d
 
 function renderSync() {
   const src = S.usageSource, meta = $("#syncMeta");
+  $("#syncBtn").hidden = !!S.device?.demo;
+  if (S.device?.demo) {
+    meta.textContent = "Uso simulado, só para experimentar. Leia o seu iPhone para usar o uso real.";
+    return;
+  }
   if (!src) {
     meta.innerHTML = S.events.length
       ? `Uso importado de um arquivo. Sincronize para usar o uso real.`
@@ -529,7 +571,7 @@ document.addEventListener("pointerup", (e) => {
 document.addEventListener("pointercancel", () => { cancelDrag(); press = null; endLasso(); });
 
 let lastClick = { id: null, t: 0 };
-function clickTile(p) {
+function clickTile(p, { focus } = {}) {
   const { id, where } = p;
   if (where.kind === "folder" && !S.selection.size) return; // dentro da pasta: só arrastar
   // duplo clique numa pasta abre (feito à mão: o primeiro clique redesenha a tela)
@@ -551,33 +593,33 @@ function clickTile(p) {
     } else if (where.kind === "dock") target = { kind: "dock", i: where.i };
     else if (where.kind === "folder") target = { kind: "folder", fid: where.fid };
     else target = { kind: "bank" };
-    return placeSelection(ids, target);
+    return placeSelection(ids, target, { focus });
   }
   if (S.selection.size === 1 && S.selection.has(id)) S.selection.clear();
   else { S.selection.clear(); S.selection.add(id); }
   render();
 }
 
-function clickBackground(p) {
+function clickBackground(p, { focus } = {}) {
   const cell = p.target.closest?.(".cell");
   const slot = p.target.closest?.(".dock-slot, .dock");
   if (S.selection.size) {
     const ids = orderedSelection();
-    if (cell) return placeSelection(ids, { kind: "cell", p: +cell.dataset.p, i: +cell.dataset.i });
-    if (slot) return placeSelection(ids, { kind: "dock", i: slot.dataset.i != null ? +slot.dataset.i : S.layout.dock.length });
+    if (cell) return placeSelection(ids, { kind: "cell", p: +cell.dataset.p, i: +cell.dataset.i }, { focus });
+    if (slot) return placeSelection(ids, { kind: "dock", i: slot.dataset.i != null ? +slot.dataset.i : S.layout.dock.length }, { focus });
     if (p.target.closest(".bank")) return placeSelection(ids, { kind: "bank" });
     S.selection.clear();
     return render();
   }
 }
 
-function placeSelection(ids, target) {
+function placeSelection(ids, target, { focus } = {}) {
   const res = ids.length === 1 && target.kind !== "cell"
     ? moveItem(S.layout, S.items, ids[0], target)
     : placeGroup(S.layout, S.items, ids, target);
   if (!res.ok) { if (res.msg) toast(res.msg); return; }
   S.selection.clear();
-  commit(res.layout, { stagger: true, label: res.msg || `${ids.length} ${ids.length === 1 ? "item movido" : "itens movidos"}` });
+  commit(res.layout, { stagger: true, focus, label: res.msg || `${ids.length} ${ids.length === 1 ? "item movido" : "itens movidos"}` });
 }
 
 function orderedSelection() {
@@ -754,8 +796,9 @@ function updateCarry() {
 
 // ---------------------------------------------------------------- pastas
 
+let lastFolder = null; // ao fechar, o foco volta para ela
 function openFolder(fid) {
-  S.openFolder = fid;
+  S.openFolder = lastFolder = fid;
   S.selection.clear();
   renderFolder();
   const d = $("#folderSheet");
@@ -778,7 +821,7 @@ function renderFolder() {
   d.innerHTML = `
     <div class="sheet-body">
       <input class="folder-name" value="${esc(f.name)}" maxlength="40" aria-label="Nome da pasta">
-      <div class="folder-grid">${f.apps.map((id, i) => tileHTML(id, { kind: "folder", fid, i }, { flip: false, extra: `<button class="x" type="button" data-act="folder-out" data-id="${esc(id)}" title="Tirar da pasta">×</button>` })).join("")}</div>
+      <div class="folder-grid">${f.apps.map((id, i) => tileHTML(id, { kind: "folder", fid, i }, { flip: false, extra: `<button class="x" type="button" data-act="folder-out" data-id="${esc(id)}" title="Tirar da pasta" aria-label="Tirar ${esc(nameOf(S.layout, S.items, id))} da pasta">×</button>` })).join("")}</div>
     </div>
     <p class="folder-tip">Arraste para reordenar. Solte fora do quadro para mandar ao banco.</p>
     <div class="folder-foot">
@@ -795,7 +838,10 @@ function renderFolder() {
 }
 
 $("#folderSheet").addEventListener("click", (e) => { if (e.target.id === "folderSheet") closeFolder(); });
-$("#folderSheet").addEventListener("close", () => { S.openFolder = null; render(); });
+$("#folderSheet").addEventListener("close", () => {
+  S.openFolder = null;
+  render({ focus: lastFolder && { id: lastFolder } });
+});
 
 // ---------------------------------------------------------------- ações (cliques em botões)
 
@@ -804,18 +850,14 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const act = b.dataset.act;
   const p = b.dataset.p != null ? +b.dataset.p : null;
-  const run = (res, label, opts = {}) => {
-    if (!res.ok) { if (res.msg) toast(res.msg); return; }
-    commit(res.layout, { label: label ?? res.msg, ...opts });
-  };
   switch (act) {
-    case "add-page": run(addPage(S.layout), "Página criada"); $(".canvas-wrap").scrollTo({ left: 1e6, behavior: "smooth" }); break;
-    case "page-left": run(movePage(S.layout, p, -1)); break;
-    case "page-right": run(movePage(S.layout, p, 1)); break;
-    case "page-del": run(deletePage(S.layout, p), "Página apagada; os itens foram para o banco"); break;
+    case "add-page": commitResult(addPage(S.layout), "Página criada"); $(".canvas-wrap").scrollTo({ left: 1e6, behavior: "smooth" }); break;
+    case "page-left": commitResult(movePage(S.layout, p, -1)); break;
+    case "page-right": commitResult(movePage(S.layout, p, 1)); break;
+    case "page-del": commitResult(deletePage(S.layout, p), "Página apagada; os itens foram para o banco"); break;
     case "rename-page": startRename(b, p); break;
-    case "folder-out": run(moveItem(S.layout, S.items, b.dataset.id, { kind: "bank" }), "Mandado para o banco"); break;
-    case "folder-dissolve": { const fid = S.openFolder; closeFolder(); run(dissolveFolder(S.layout, S.items, fid), "Pasta desfeita", { stagger: true }); break; }
+    case "folder-out": commitResult(moveItem(S.layout, S.items, b.dataset.id, { kind: "bank" }), "Mandado para o banco"); break;
+    case "folder-dissolve": { const fid = S.openFolder; closeFolder(); commitResult(dissolveFolder(S.layout, S.items, fid), "Pasta desfeita", { stagger: true }); break; }
     case "folder-close": closeFolder(); break;
     case "import-usage": importUsage(); break;
     case "close-modal": $("#modal").close(); break;
@@ -845,7 +887,7 @@ function showCtx(x, y, title, entries) {
   ctx.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
 }
 
-function ctxRun(res, label, opts = {}) {
+function commitResult(res, label, opts = {}) {
   if (!res.ok) { if (res.msg) toast(res.msg); return false; }
   commit(res.layout, { label: label ?? res.msg, ...opts });
   return true;
@@ -868,7 +910,7 @@ function tileMenu(id, where) {
     { label: "Abrir pasta", run: () => openFolder(id) },
     toBank,
     "-",
-    { label: "Desfazer pasta", hint: "os apps ficam na página", danger: true, run: () => ctxRun(dissolveFolder(L, S.items, id), "Pasta desfeita", { stagger: true }) },
+    { label: "Desfazer pasta", hint: "os apps ficam na página", danger: true, run: () => commitResult(dissolveFolder(L, S.items, id), "Pasta desfeita", { stagger: true }) },
   ];
   const apps = group.filter((x) => kindOf(L, S.items, x) === "app");
   return [
@@ -883,12 +925,12 @@ function pageMenu(p) {
   return [
     { label: sel.length ? `Criar pasta com ${sel.length} ${sel.length === 1 ? "app" : "apps"}` : "Criar pasta", hint: sel.length ? "" : "selecione apps antes", disabled: !sel.length, run: () => folderFrom(sel) },
     { label: "Renomear página", run: () => { const b = $(`.page[data-page="${p}"] .page-name`); if (b) startRename(b, p); } },
-    { label: "Nova página", run: () => { ctxRun(addPage(L), "Página criada"); $(".canvas-wrap").scrollTo({ left: 1e6, behavior: "smooth" }); } },
+    { label: "Nova página", run: () => { commitResult(addPage(L), "Página criada"); $(".canvas-wrap").scrollTo({ left: 1e6, behavior: "smooth" }); } },
     "-",
-    { label: "Mover para a esquerda", disabled: p === 0, run: () => ctxRun(movePage(L, p, -1)) },
-    { label: "Mover para a direita", disabled: p === L.pages.length - 1, run: () => ctxRun(movePage(L, p, 1)) },
+    { label: "Mover para a esquerda", disabled: p === 0, run: () => commitResult(movePage(L, p, -1)) },
+    { label: "Mover para a direita", disabled: p === L.pages.length - 1, run: () => commitResult(movePage(L, p, 1)) },
     "-",
-    { label: "Apagar página", hint: "os itens vão para o Banco", danger: true, run: () => ctxRun(deletePage(L, p), "Página apagada; os itens foram para o banco") },
+    { label: "Apagar página", hint: "os itens vão para o Banco", danger: true, run: () => commitResult(deletePage(L, p), "Página apagada; os itens foram para o banco") },
   ];
 }
 
@@ -939,13 +981,7 @@ $("#selectionBar").addEventListener("click", (e) => {
   const ids = orderedSelection();
   if (b.dataset.sel === "cancel") { S.selection.clear(); return render(); }
   if (b.dataset.sel === "bank") return placeSelection(ids, { kind: "bank" });
-  if (b.dataset.sel === "folder") {
-    const res = createFolderFrom(S.layout, S.items, ids);
-    if (!res.ok) return toast(res.msg);
-    S.selection.clear();
-    commit(res.layout, { label: res.msg, stagger: true });
-    openFolder(res.fid);
-  }
+  if (b.dataset.sel === "folder") folderFrom(ids);
 });
 
 $("#undoBtn").onclick = undo;
@@ -956,7 +992,8 @@ $$("#modeSeg button").forEach((b) => (b.onclick = () => { S.mode = b.dataset.mod
 $("#optimizeBtn").onclick = () => runAction(S.mode === "preserve" ? "preserve" : "total");
 $$(".quick-btn").forEach((b) => (b.onclick = () => runAction(b.dataset.action)));
 
-function runAction(action) {
+// asked: veio de um pedido escrito; o aviso diz o que foi entendido.
+function runAction(action, { asked = false } = {}) {
   const L = S.layout, I = S.items;
   let res;
   if (action === "az") res = sortAZ(L, I);
@@ -976,52 +1013,128 @@ function runAction(action) {
   } else if (action === "undo") return undo();
   else if (action === "reset") return $("#resetBtn").click();
   if (!res.ok) return toast(res.msg);
+  // nas outras arrumações, a mensagem só repetiria o nome do pedido
+  if (asked) res.msg = `Entendi: ${INTENT_LABELS[action].toLowerCase()}${["total", "preserve"].includes(action) ? `. ${res.msg}` : ""}`;
   S.selection.clear();
   commit(res.layout, { label: res.msg, stagger: true });
 }
 
 // ---------------------------------------------------------------- pedido em linguagem natural
 
-const CHIPS = [
-  ["Ordem alfabética", "az"],
-  ["Pastas por tipo", "type"],
-  ["Agrupar por cor", "color"],
-  ["Tirar tudo das pastas", "unfold"],
-  ["Mais usados na página 1", "total"],
-  ["Menos swipes, mantendo minhas páginas", "preserve"],
-];
-$("#chips").innerHTML = CHIPS.map(([t, a]) => `<button class="chip" type="button" data-chip="${a}">${t}</button>`).join("");
+const CHIPS = ["az", "type", "color", "unfold", "total", "preserve"];
+
+// Pedido combinado: nada muda, e as sugestões dão lugar às arrumações citadas nele.
+function showChips(found = null) {
+  const box = $("#chips");
+  box.innerHTML = (found ? `<span class="chips-note" id="chipsNote">Ainda não sei fazer pedidos combinados. Escolha um destes:</span>` : "")
+    + (found ?? CHIPS).map((a) => `<button class="chip" type="button" data-chip="${a}"${found ? ` aria-describedby="chipsNote"` : ""}>${INTENT_LABELS[a]}</button>`).join("");
+  if (found) $(".chip", box).focus();
+}
+showChips();
 $("#chips").addEventListener("click", (e) => {
   const c = e.target.closest("[data-chip]");
   if (!c) return;
   $("#askInput").value = c.textContent;
+  showChips();
   runAction(c.dataset.chip);
 });
-
-const INTENTS = [
-  [/(tira|tirar|desfa\w*|abr\w*|sem)\s.*pastas|sem pastas|unfold|ungroup/i, "unfold"],
-  [/biblioteca|app library/i, "library"],
-  [/desfa[zç]|undo/i, "undo"],
-  [/volt(a|ar) ao (in[ií]cio|come[cç]o)|reset|recome[cç]/i, "reset"],
-  [/alfab|\ba\s*(a|-|até)\s*z\b|\babc\b|alphabet/i, "az"],
-  [/\bcor(es)?\b|colou?r|arco[- ]?[íi]ris/i, "color"],
-  [/mant(er|endo|enha)|preserv|keep|minhas p[áa]ginas/i, "preserve"],
-  [/pasta|folder|tipo|categori|type/i, "type"],
-  [/mais usad|p[áa]gina (1|um)|page one|most used|swipe|otimiz|optimi|efici|r[áa]pid|menos/i, "total"],
-];
+$("#askInput").addEventListener("input", () => { if ($("#chipsNote")) showChips(); });
 
 $("#askForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("#askInput").value.trim();
   if (!q) return;
-  const hit = INTENTS.find(([re]) => re.test(q));
-  if (hit) return runAction(hit[1]);
+  const found = understand(q);
+  if (found.length > 1) return showChips(found);
+  if (found.length) return runAction(found[0], { asked: true });
   toast("Não entendi esse pedido. Para pedidos livres, conecte um agente de IA (clique no aparelho, lá em cima).");
 });
 
 // ---------------------------------------------------------------- teclado
 
+const SPOT = ".tile[data-where]:not([data-where=folder]), .cell[tabindex], .dock-slot";
+
+// O que está em foco, em termos que sobrevivem a desenhar tudo de novo.
+function focusedPlace() {
+  const el = document.activeElement;
+  if (!el || el === document.body) return null;
+  const page = el.closest(".page")?.dataset.flip;
+  if (el.matches("[data-act][data-p]")) return { act: el.dataset.act, page };
+  if (!el.matches(SPOT)) return null;
+  const { id, i } = el.dataset;
+  return { id, page, p: el.closest(".page")?.dataset.page, i, dock: !!el.closest(".dock") };
+}
+
+function restoreFocus(f) {
+  const spots = (sel, root = document) => $$(sel, root).filter((el) => el.matches(SPOT));
+  // um ponto de Tab por página e um no banco; as setas alcançam o resto
+  $$(".page").forEach((pg) => (spots(".grid .tile", pg)[0] ?? $(".cell[tabindex]", pg))?.setAttribute("tabindex", "0"));
+  $(".bank .tile")?.setAttribute("tabindex", "0");
+  if (!f || $("dialog[open]")) return;
+  const page = f.page && $(`.page[data-flip="${CSS.escape(f.page)}"]`);
+  let el;
+  if (f.act) {
+    el = page && $(`[data-act="${f.act}"]:not([disabled])`, page);
+    el ??= page && $(".page-name", page);
+  } else {
+    const same = f.id ? `.tile[data-id="${CSS.escape(f.id)}"]` : null;
+    el = (same && ((page && spots(same, page)[0]) || spots(same)[0])) || (f.i != null && page && spotAt(+f.p, +f.i, f.dock));
+  }
+  el?.focus({ preventScroll: true });
+}
+
+// O item (ou o lugar vazio) que cobre uma posição da página ou do Dock.
+function spotAt(p, i, dock = false) {
+  const page = $(`.page[data-page="${p}"]`);
+  if (!page) return null;
+  if (dock) return $$(".dock .tile, .dock-slot", page)[i] ?? null;
+  const c = i % GRID.cols, r = Math.floor(i / GRID.cols);
+  return $$(".grid .tile", page).find((t) => {
+    const [w, h] = sizeOf(S.layout, S.items, t.dataset.id);
+    const c0 = +t.dataset.i % GRID.cols, r0 = Math.floor(+t.dataset.i / GRID.cols);
+    return c >= c0 && c < c0 + w && r >= r0 && r < r0 + h;
+  }) ?? $(`.cell[data-i="${i}"]`, page);
+}
+
+function neighbor(el, key) {
+  const step = key === "ArrowRight" ? 1 : key === "ArrowLeft" ? -1 : 0;
+  if (el.closest(".bank")) {
+    const all = $$(".bank .tile");
+    return step ? all[all.indexOf(el) + step] : key === "ArrowUp" ? spotAt(0, 0, true) : null;
+  }
+  const p = +el.closest(".page").dataset.page, i = +el.dataset.i;
+  if (el.closest(".dock")) {
+    if (step) return i + step < 0 ? spotAt(p - 1, GRID.dock - 1, true) : spotAt(p, i + step, true) ?? spotAt(p + 1, 0, true);
+    return key === "ArrowUp" ? spotAt(p, (GRID.rows - 1) * GRID.cols + Math.min(i, GRID.cols - 1)) : $(".bank .tile");
+  }
+  const [w, h] = el.dataset.id ? sizeOf(S.layout, S.items, el.dataset.id) : [1, 1];
+  const c = i % GRID.cols, r = Math.floor(i / GRID.cols);
+  if (key === "ArrowRight") return c + w < GRID.cols ? spotAt(p, i + w) : spotAt(p + 1, r * GRID.cols);
+  if (key === "ArrowLeft") return c > 0 ? spotAt(p, i - 1) : spotAt(p - 1, r * GRID.cols + GRID.cols - 1);
+  if (key === "ArrowUp") return r > 0 ? spotAt(p, i - GRID.cols) : null;
+  return r + h < GRID.rows ? spotAt(p, i + h * GRID.cols) : spotAt(p, Math.min(c, GRID.dock - 1), true);
+}
+
+// Espaço pega ou devolve um item (dá para pegar vários); Enter solta o que está na mão,
+// abre uma pasta ou pega o item; as setas andam pela página, pelo Dock e pelo banco.
+function spotKey(e) {
+  const el = e.target;
+  if (!el.matches?.(SPOT) || e.metaKey || e.ctrlKey || e.altKey) return false;
+  if (e.key.startsWith("Arrow")) neighbor(el, e.key)?.focus();
+  else if (e.key === " " || e.key === "Enter") {
+    const id = el.dataset.id, hand = orderedSelection();
+    const focus = hand.length ? { ...focusedPlace(), id: hand[0] } : undefined;
+    if (!id) clickBackground({ target: el }, { focus });
+    else if (e.key === " ") clickTile({ id, where: whereOf(el), shift: true });
+    else if (!hand.length && S.layout.folders[id]) openFolder(id);
+    else { lastClick.id = null; clickTile({ id, where: whereOf(el) }, { focus }); }
+  } else return false;
+  e.preventDefault();
+  return true;
+}
+
 document.addEventListener("keydown", (e) => {
+  if (spotKey(e)) return;
   const typing = e.target.closest("input, textarea");
   const mod = e.metaKey || e.ctrlKey;
   if (mod && e.key.toLowerCase() === "z" && !typing) { e.preventDefault(); e.shiftKey ? redo() : undo(); return; }
@@ -1148,6 +1261,7 @@ function openApply({ bringLibrary = false } = {}) {
   }
   const moved = diffCount(S.initial, L);
   const init = swipeCost(S.initial, S.events), cur = swipeCost(L, S.events);
+  const toFolders = init != null && cur != null ? extraFolderOpens() : 0;
   const demo = !!S.device?.demo;
   const phone = esc(demo ? "iPhone" : S.device?.name || "iPhone");
   const libraryNote = bringLibrary
@@ -1155,13 +1269,14 @@ function openApply({ bringLibrary = false } = {}) {
     : `<div class="note" style="margin-top:10px">Ao gravar, o iOS coloca na Tela de Início os apps que estavam só na Biblioteca de Apps. Eles entram no fim, depois do seu layout. Para tirá-los de lá, segure o app e toque em Remover App → Remover da Tela de Início.</div>`;
   const d = modal(`
     <div class="sheet-body">
-      <h3>${bringLibrary ? "Trazer apps da Biblioteca" : `Aplicar no ${phone}`}</h3>
-      <p>${bringLibrary ? `Grava o layout no ${phone} e traz para a Tela de Início o que está só na Biblioteca de Apps.` : "Confira o que muda antes de gravar."}</p>
+      <h3>${bringLibrary ? "Trazer apps da Biblioteca" : demo ? "O que mudaria no iPhone" : `Aplicar no ${phone}`}</h3>
+      <p>${bringLibrary ? `Grava o layout no ${phone} e traz para a Tela de Início o que está só na Biblioteca de Apps.` : demo ? "Um resumo das suas mudanças." : "Confira o que muda antes de gravar."}</p>
       <div class="stats">
         <div class="stat"><b>${moved}</b><span>itens mudam de lugar</span></div>
         <div class="stat"><b>${S.initial.pages.length}→${L.pages.length}</b><span>páginas</span></div>
         <div class="stat"><b>${init != null && cur != null ? `${init.toLocaleString("pt-BR")}→${cur.toLocaleString("pt-BR")}` : "–"}</b><span>swipes estimados</span></div>
       </div>
+      ${toFolders ? `<p>A conta de swipes não inclui abrir pastas: ${folderWarning(toFolders)}</p>` : ""}
       ${demo
         ? `<div class="note">Este é o iPhone de demonstração. Conecte um iPhone de verdade e clique em Ler iPhone para poder aplicar.</div>`
         : `<div class="note ok">Antes de gravar, o Swipeless salva um backup do layout atual do seu iPhone.</div>
@@ -1170,7 +1285,7 @@ function openApply({ bringLibrary = false } = {}) {
     </div>
     <div class="sheet-actions">
       <button class="btn ghost" type="button" id="exportBtn">Exportar JSON</button>
-      <button class="btn ghost" type="button" data-act="close-modal">Cancelar</button>
+      <button class="btn ghost" type="button" data-act="close-modal" autofocus>Cancelar</button>
       <button class="btn accent" type="button" id="confirmApply" ${demo || (!moved && !bringLibrary) ? "disabled" : ""}>${bringLibrary ? "Trazer agora" : "Aplicar agora"}</button>
     </div>`);
   $("#exportBtn", d).onclick = exportLayout;
@@ -1178,7 +1293,7 @@ function openApply({ bringLibrary = false } = {}) {
     e.target.disabled = true;
     e.target.textContent = "Gravando…";
     try {
-      const r = await api("/api/apply", { layout: S.layout });
+      const r = await api("/api/apply", { layout: L }); // o layout desta janela, mesmo que o rascunho mude com ela aberta
       const added = r.addedFromLibrary || [];
       // o editor passa a mostrar o que ficou de fato no iPhone
       let reread = true;
@@ -1274,17 +1389,19 @@ function pushDraft() {
   }, 250);
 }
 
+let polling = false;
 async function pollDraft() {
-  if (!S.server || drag) return;
+  if (!S.server || drag || polling) return;
+  polling = true;
   try {
     const meta = await api("/api/draft/rev");
     if (meta.rev > S.serverRev && meta.source === "agent") {
       const draft = await api("/api/draft");
       S.serverRev = draft.rev;
       S.selection.clear();
-      commit(draft.layout, { label: `Agente: ${draft.note || "layout atualizado"}`, stagger: true });
+      commit(draft.layout, { label: `Agente: ${draft.note || "layout atualizado"}`, stagger: true, push: false });
     }
-  } catch {}
+  } catch {} finally { polling = false; }
 }
 
 $("#devicePill").onclick = async () => {
@@ -1298,13 +1415,15 @@ $("#devicePill").onclick = async () => {
       <p>${dev.demo ? "Dados e uso simulados. Use para experimentar à vontade." : `${esc(dev.model || "")} · iOS ${esc(dev.ios || "")}${dev.grid ? ` · grade ${dev.grid.cols}×${dev.grid.rows}, Dock ${dev.grid.dock}` : ""}`}</p>
       ${dev.demo ? `<div class="seg demo-models" role="tablist" aria-label="Modelo da demonstração">${DEMO_MODELS.map((m) => `<button type="button" role="tab" data-model="${m.key}" aria-selected="${(dev.modelId || "iPhone18,1") === m.model && (m.model !== DUO || (m.grid.w < 560) === ((dev.grid?.w || 402) < 560))}">${esc(m.label.replace("iPhone ", ""))}</button>`).join("")}</div>
       <p class="device-hint">${dev.grid?.estimated ? "Grade do Duo estimada pelo tamanho da tela. Com o aparelho ligado, a grade vem dele." : "Com um iPhone ligado, a grade (colunas, linhas, Dock) vem do próprio aparelho, inclusive no iPhone Duo."}</p>` : ""}
-      <div class="note ${st?.devices?.length ? "ok" : ""}">${!S.server ? "Servidor local desligado: rodando só no navegador." : !st?.bridge ? "Ponte com o iPhone desligada (pymobiledevice3 não instalado)." : st.devices.length ? `${st.devices.length} aparelho(s) conectado(s)${st.device ? `: ${esc(st.device.name)}` : ""}.` : "Nenhum iPhone conectado no USB."}</div>
-      <h3 style="font-size:17px;margin-top:16px">Conectar um agente de IA</h3>
+      <div class="note ${st?.devices?.length ? "ok" : ""}">${!S.server ? "Servidor local desligado: rodando só no navegador." : !st?.bridge ? "Não consegui falar com o iPhone neste Mac." : st.devices.length ? `${st.devices.length} aparelho(s) conectado(s)${st.device ? `: ${esc(st.device.name)}` : ""}.` : "Nenhum iPhone conectado no USB."}</div>
+      ${S.server && !st?.bridge ? `<details><summary>Detalhe técnico</summary><p>${st ? "O pymobiledevice3, que fala com o iPhone pelo cabo, não está instalado." : "O servidor do Swipeless não respondeu."}</p></details>` : ""}
+      <details><summary>Conectar um agente de IA</summary>
       <p>Claude Code, Codex ou qualquer agente pode ler e reescrever o rascunho. Você vê a mudança aqui na hora, e nada vai para o iPhone sem o seu Aplicar.</p>
       <pre>curl ${origin}/api/draft
 curl -X PUT ${origin}/api/draft -H 'Content-Type: application/json' \\
   -d '{"baseRev": N, "layout": {...}, "note": "Apps por cor"}'</pre>
       <p>Detalhes do formato no arquivo <code>AGENTS.md</code> do projeto.</p>
+      </details>
     </div>
     <div class="sheet-actions"><button class="btn primary" data-act="close-modal" type="button">Fechar</button></div>`);
   $$("#modal .demo-models button").forEach((b) => (b.onclick = () => {
