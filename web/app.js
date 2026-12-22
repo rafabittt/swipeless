@@ -4,6 +4,7 @@ import {
   foldersByType, optimize, swipeCost, folderOpens, usageCounts, pageMap, diffCount, hexToHsl,
 } from "./engine.js";
 import { buildDemo } from "./demo.js";
+import { INTENT_LABELS, understand } from "./intents.js";
 import { $, $$, esc } from "./util.js";
 
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -958,7 +959,8 @@ $$("#modeSeg button").forEach((b) => (b.onclick = () => { S.mode = b.dataset.mod
 $("#optimizeBtn").onclick = () => runAction(S.mode === "preserve" ? "preserve" : "total");
 $$(".quick-btn").forEach((b) => (b.onclick = () => runAction(b.dataset.action)));
 
-function runAction(action) {
+// asked: veio de um pedido escrito; o aviso diz o que foi entendido.
+function runAction(action, { asked = false } = {}) {
   const L = S.layout, I = S.items;
   let res;
   if (action === "az") res = sortAZ(L, I);
@@ -978,46 +980,40 @@ function runAction(action) {
   } else if (action === "undo") return undo();
   else if (action === "reset") return $("#resetBtn").click();
   if (!res.ok) return toast(res.msg);
+  // nas outras arrumações, a mensagem só repetiria o nome do pedido
+  if (asked) res.msg = `Entendi: ${INTENT_LABELS[action].toLowerCase()}${["total", "preserve"].includes(action) ? `. ${res.msg}` : ""}`;
   S.selection.clear();
   commit(res.layout, { label: res.msg, stagger: true });
 }
 
 // ---------------------------------------------------------------- pedido em linguagem natural
 
-const CHIPS = [
-  ["Ordem alfabética", "az"],
-  ["Pastas por tipo", "type"],
-  ["Agrupar por cor", "color"],
-  ["Tirar tudo das pastas", "unfold"],
-  ["Mais usados na página 1", "total"],
-  ["Menos swipes, mantendo minhas páginas", "preserve"],
-];
-$("#chips").innerHTML = CHIPS.map(([t, a]) => `<button class="chip" type="button" data-chip="${a}">${t}</button>`).join("");
+const CHIPS = ["az", "type", "color", "unfold", "total", "preserve"];
+
+// Pedido combinado: nada muda, e as sugestões dão lugar às arrumações citadas nele.
+function showChips(found = null) {
+  const box = $("#chips");
+  box.innerHTML = (found ? `<span class="chips-note" id="chipsNote">Ainda não sei fazer pedidos combinados. Escolha um destes:</span>` : "")
+    + (found ?? CHIPS).map((a) => `<button class="chip" type="button" data-chip="${a}"${found ? ` aria-describedby="chipsNote"` : ""}>${INTENT_LABELS[a]}</button>`).join("");
+  if (found) $(".chip", box).focus();
+}
+showChips();
 $("#chips").addEventListener("click", (e) => {
   const c = e.target.closest("[data-chip]");
   if (!c) return;
   $("#askInput").value = c.textContent;
+  showChips();
   runAction(c.dataset.chip);
 });
-
-const INTENTS = [
-  [/(tira|tirar|desfa\w*|abr\w*|sem)\s.*pastas|sem pastas|unfold|ungroup/i, "unfold"],
-  [/biblioteca|app library/i, "library"],
-  [/desfa[zç]|undo/i, "undo"],
-  [/volt(a|ar) ao (in[ií]cio|come[cç]o)|reset|recome[cç]/i, "reset"],
-  [/alfab|\ba\s*(a|-|até)\s*z\b|\babc\b|alphabet/i, "az"],
-  [/\bcor(es)?\b|colou?r|arco[- ]?[íi]ris/i, "color"],
-  [/mant(er|endo|enha)|preserv|keep|minhas p[áa]ginas/i, "preserve"],
-  [/pasta|folder|tipo|categori|type/i, "type"],
-  [/mais usad|p[áa]gina (1|um)|page one|most used|swipe|otimiz|optimi|efici|r[áa]pid|menos/i, "total"],
-];
+$("#askInput").addEventListener("input", () => { if ($("#chipsNote")) showChips(); });
 
 $("#askForm").addEventListener("submit", (e) => {
   e.preventDefault();
   const q = $("#askInput").value.trim();
   if (!q) return;
-  const hit = INTENTS.find(([re]) => re.test(q));
-  if (hit) return runAction(hit[1]);
+  const found = understand(q);
+  if (found.length > 1) return showChips(found);
+  if (found.length) return runAction(found[0], { asked: true });
   toast("Não entendi esse pedido. Para pedidos livres, conecte um agente de IA (clique no aparelho, lá em cima).");
 });
 

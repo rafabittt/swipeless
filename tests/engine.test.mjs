@@ -1,4 +1,4 @@
-// Testes das regras do layout: node --test tests/engine.test.mjs
+// Testes das regras do layout: node --test tests/*.test.mjs
 import assert from "node:assert/strict";
 import test from "node:test";
 import { buildDemo } from "../web/demo.js";
