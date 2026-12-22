@@ -450,7 +450,8 @@ body.has-update { --update-h: 46px; }
 .bank .tile.widget { width: 92px; }
 .bank .tile.widget .wbody { height: 46px; flex: none; padding: 6px 8px; border-radius: 12px; }
 .bank .tile.widget .wbody > *:not(:first-child) { display: none; }
-.bank-empty { color: var(--ink-3); font-size: 13px; align-self: center; }
+.bank.empty { min-height: 0; padding-block: 11px; }
+.bank.empty .bank-grid { display: none; }
 
 /* ---------------------------------------------------------------- painel */
 
@@ -603,6 +604,9 @@ body.has-update { --update-h: 46px; }
 .stat span { font-size: 12px; color: var(--ink-2); }
 .note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; background: var(--accent-soft); color: #7a2a0c; font-size: 13px; margin-bottom: 4px; }
 .note.ok { background: #e3f4ea; color: #12512e; }
+.sheet details { margin-top: 12px; }
+.sheet summary { cursor: pointer; font-weight: 600; }
+.sheet summary + p { margin-top: 8px; }
 .steps { margin: 6px 0 12px; padding-left: 20px; color: var(--ink-2); }
 .steps li { margin: 4px 0; }
 

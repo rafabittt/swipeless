@@ -269,7 +269,11 @@ function renderBank() {
   const grid = $("#bankGrid");
   grid.innerHTML = L.bank.length
     ? L.bank.map((id, i) => tileHTML(id, { kind: "bank", i })).join("")
-    : `<span class="bank-empty">Vazio. Arraste apps para cá enquanto decide onde vão.</span>`;
+    : "";
+  $("#bank").classList.toggle("empty", !L.bank.length);
+  $("#bankHint").textContent = L.bank.length
+    ? "O Aplicar só libera com o banco vazio."
+    : "Vazio. Arraste apps para cá enquanto decide onde vão.";
   const count = $("#bankCount");
   count.textContent = L.bank.length;
   count.classList.toggle("full", L.bank.length > 0);
@@ -1307,13 +1311,15 @@ $("#devicePill").onclick = async () => {
       <p>${dev.demo ? "Dados e uso simulados. Use para experimentar à vontade." : `${esc(dev.model || "")} · iOS ${esc(dev.ios || "")}${dev.grid ? ` · grade ${dev.grid.cols}×${dev.grid.rows}, Dock ${dev.grid.dock}` : ""}`}</p>
       ${dev.demo ? `<div class="seg demo-models" role="tablist" aria-label="Modelo da demonstração">${DEMO_MODELS.map((m) => `<button type="button" role="tab" data-model="${m.key}" aria-selected="${(dev.modelId || "iPhone18,1") === m.model && (m.model !== DUO || (m.grid.w < 560) === ((dev.grid?.w || 402) < 560))}">${esc(m.label.replace("iPhone ", ""))}</button>`).join("")}</div>
       <p class="device-hint">${dev.grid?.estimated ? "Grade do Duo estimada pelo tamanho da tela. Com o aparelho ligado, a grade vem dele." : "Com um iPhone ligado, a grade (colunas, linhas, Dock) vem do próprio aparelho, inclusive no iPhone Duo."}</p>` : ""}
-      <div class="note ${st?.devices?.length ? "ok" : ""}">${!S.server ? "Servidor local desligado: rodando só no navegador." : !st?.bridge ? "Ponte com o iPhone desligada (pymobiledevice3 não instalado)." : st.devices.length ? `${st.devices.length} aparelho(s) conectado(s)${st.device ? `: ${esc(st.device.name)}` : ""}.` : "Nenhum iPhone conectado no USB."}</div>
-      <h3 style="font-size:17px;margin-top:16px">Conectar um agente de IA</h3>
+      <div class="note ${st?.devices?.length ? "ok" : ""}">${!S.server ? "Servidor local desligado: rodando só no navegador." : !st?.bridge ? "Não consegui falar com o iPhone neste Mac." : st.devices.length ? `${st.devices.length} aparelho(s) conectado(s)${st.device ? `: ${esc(st.device.name)}` : ""}.` : "Nenhum iPhone conectado no USB."}</div>
+      ${S.server && !st?.bridge ? `<details><summary>Detalhe técnico</summary><p>${st ? "O pymobiledevice3, que fala com o iPhone pelo cabo, não está instalado." : "O servidor do Swipeless não respondeu."}</p></details>` : ""}
+      <details><summary>Conectar um agente de IA</summary>
       <p>Claude Code, Codex ou qualquer agente pode ler e reescrever o rascunho. Você vê a mudança aqui na hora, e nada vai para o iPhone sem o seu Aplicar.</p>
       <pre>curl ${origin}/api/draft
 curl -X PUT ${origin}/api/draft -H 'Content-Type: application/json' \\
   -d '{"baseRev": N, "layout": {...}, "note": "Apps por cor"}'</pre>
       <p>Detalhes do formato no arquivo <code>AGENTS.md</code> do projeto.</p>
+      </details>
     </div>
     <div class="sheet-actions"><button class="btn primary" data-act="close-modal" type="button">Fechar</button></div>`);
   $$("#modal .demo-models button").forEach((b) => (b.onclick = () => {
