@@ -4,10 +4,8 @@ import {
   foldersByType, optimize, swipeCost, usageCounts, pageMap, diffCount, hexToHsl,
 } from "./engine.js";
 import { buildDemo } from "./demo.js";
+import { $, $$, esc } from "./util.js";
 
-const $ = (s, el = document) => el.querySelector(s);
-const $$ = (s, el = document) => [...el.querySelectorAll(s)];
-const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
 const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SPRING = "cubic-bezier(0.22, 1.2, 0.36, 1)";
 const STORE = "swipeless:v1";
@@ -181,11 +179,6 @@ function iconInner(id) {
   return glyph;
 }
 
-function iconStyle(id) {
-  const it = S.items[id] || {};
-  return it.icon ? `background:${it.color || "#333"}` : `background:${it.color || "#555"}`;
-}
-
 function miniIcon(id, cls = "mini") {
   const it = S.items[id] || {};
   if (it.icon) return `<span class="${cls}" style="background:${it.color || "#666"}"><img src="${esc(it.icon)}" alt="" draggable="false" onerror="this.remove()"></span>`;
@@ -217,7 +210,7 @@ function tileHTML(id, where, { flip = true, style = "", extra = "" } = {}) {
   }
   const it = S.items[id] || {};
   const light = isLight(it.color) ? " light" : "";
-  return `<div class="tile app${sel}" ${attrs} style="${style}" title="${name}"><div class="icon${light}" style="${iconStyle(id)}">${iconInner(id)}</div><span class="label">${it.offloaded ? "☁︎ " : ""}${name}</span>${extra}</div>`;
+  return `<div class="tile app${sel}" ${attrs} style="${style}" title="${name}"><div class="icon${light}" style="background:${it.color || (it.icon ? "#333" : "#555")}">${iconInner(id)}</div><span class="label">${it.offloaded ? "☁︎ " : ""}${name}</span>${extra}</div>`;
 }
 
 // ---------------------------------------------------------------- render
@@ -806,18 +799,14 @@ document.addEventListener("click", (e) => {
   if (!b) return;
   const act = b.dataset.act;
   const p = b.dataset.p != null ? +b.dataset.p : null;
-  const run = (res, label, opts = {}) => {
-    if (!res.ok) { if (res.msg) toast(res.msg); return; }
-    commit(res.layout, { label: label ?? res.msg, ...opts });
-  };
   switch (act) {
-    case "add-page": run(addPage(S.layout), "Página criada"); $(".canvas-wrap").scrollTo({ left: 1e6, behavior: "smooth" }); break;
-    case "page-left": run(movePage(S.layout, p, -1)); break;
-    case "page-right": run(movePage(S.layout, p, 1)); break;
-    case "page-del": run(deletePage(S.layout, p), "Página apagada; os itens foram para o banco"); break;
+    case "add-page": commitResult(addPage(S.layout), "Página criada"); $(".canvas-wrap").scrollTo({ left: 1e6, behavior: "smooth" }); break;
+    case "page-left": commitResult(movePage(S.layout, p, -1)); break;
+    case "page-right": commitResult(movePage(S.layout, p, 1)); break;
+    case "page-del": commitResult(deletePage(S.layout, p), "Página apagada; os itens foram para o banco"); break;
     case "rename-page": startRename(b, p); break;
-    case "folder-out": run(moveItem(S.layout, S.items, b.dataset.id, { kind: "bank" }), "Mandado para o banco"); break;
-    case "folder-dissolve": { const fid = S.openFolder; closeFolder(); run(dissolveFolder(S.layout, S.items, fid), "Pasta desfeita", { stagger: true }); break; }
+    case "folder-out": commitResult(moveItem(S.layout, S.items, b.dataset.id, { kind: "bank" }), "Mandado para o banco"); break;
+    case "folder-dissolve": { const fid = S.openFolder; closeFolder(); commitResult(dissolveFolder(S.layout, S.items, fid), "Pasta desfeita", { stagger: true }); break; }
     case "folder-close": closeFolder(); break;
     case "import-usage": importUsage(); break;
     case "close-modal": $("#modal").close(); break;
@@ -847,7 +836,7 @@ function showCtx(x, y, title, entries) {
   ctx.querySelector("button:not([disabled])")?.focus({ preventScroll: true });
 }
 
-function ctxRun(res, label, opts = {}) {
+function commitResult(res, label, opts = {}) {
   if (!res.ok) { if (res.msg) toast(res.msg); return false; }
   commit(res.layout, { label: label ?? res.msg, ...opts });
   return true;
@@ -870,7 +859,7 @@ function tileMenu(id, where) {
     { label: "Abrir pasta", run: () => openFolder(id) },
     toBank,
     "-",
-    { label: "Desfazer pasta", hint: "os apps ficam na página", danger: true, run: () => ctxRun(dissolveFolder(L, S.items, id), "Pasta desfeita", { stagger: true }) },
+    { label: "Desfazer pasta", hint: "os apps ficam na página", danger: true, run: () => commitResult(dissolveFolder(L, S.items, id), "Pasta desfeita", { stagger: true }) },
   ];
   const apps = group.filter((x) => kindOf(L, S.items, x) === "app");
   return [
@@ -885,12 +874,12 @@ function pageMenu(p) {
   return [
     { label: sel.length ? `Criar pasta com ${sel.length} ${sel.length === 1 ? "app" : "apps"}` : "Criar pasta", hint: sel.length ? "" : "selecione apps antes", disabled: !sel.length, run: () => folderFrom(sel) },
     { label: "Renomear página", run: () => { const b = $(`.page[data-page="${p}"] .page-name`); if (b) startRename(b, p); } },
-    { label: "Nova página", run: () => { ctxRun(addPage(L), "Página criada"); $(".canvas-wrap").scrollTo({ left: 1e6, behavior: "smooth" }); } },
+    { label: "Nova página", run: () => { commitResult(addPage(L), "Página criada"); $(".canvas-wrap").scrollTo({ left: 1e6, behavior: "smooth" }); } },
     "-",
-    { label: "Mover para a esquerda", disabled: p === 0, run: () => ctxRun(movePage(L, p, -1)) },
-    { label: "Mover para a direita", disabled: p === L.pages.length - 1, run: () => ctxRun(movePage(L, p, 1)) },
+    { label: "Mover para a esquerda", disabled: p === 0, run: () => commitResult(movePage(L, p, -1)) },
+    { label: "Mover para a direita", disabled: p === L.pages.length - 1, run: () => commitResult(movePage(L, p, 1)) },
     "-",
-    { label: "Apagar página", hint: "os itens vão para o Banco", danger: true, run: () => ctxRun(deletePage(L, p), "Página apagada; os itens foram para o banco") },
+    { label: "Apagar página", hint: "os itens vão para o Banco", danger: true, run: () => commitResult(deletePage(L, p), "Página apagada; os itens foram para o banco") },
   ];
 }
 
@@ -941,13 +930,7 @@ $("#selectionBar").addEventListener("click", (e) => {
   const ids = orderedSelection();
   if (b.dataset.sel === "cancel") { S.selection.clear(); return render(); }
   if (b.dataset.sel === "bank") return placeSelection(ids, { kind: "bank" });
-  if (b.dataset.sel === "folder") {
-    const res = createFolderFrom(S.layout, S.items, ids);
-    if (!res.ok) return toast(res.msg);
-    S.selection.clear();
-    commit(res.layout, { label: res.msg, stagger: true });
-    openFolder(res.fid);
-  }
+  if (b.dataset.sel === "folder") folderFrom(ids);
 });
 
 $("#undoBtn").onclick = undo;

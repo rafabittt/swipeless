@@ -323,34 +323,22 @@ def signature(state: list[Any]) -> list[Any]:
     return [[enc(e) for e in page] for page in state]
 
 
-def _all_apps(state: list[Any]) -> set[str]:
-    out: set[str] = set()
-    def walk(e):
-        if isinstance(e, dict) and _kind(e) == "folder":
-            for page in e.get("iconLists", []):
-                for x in page:
-                    walk(x)
-        else:
-            out.add(_identity(e))
+def _entries(state: list[Any]):
+    """Apps e widgets do layout, também os que estão dentro de pastas."""
     for page in state:
         for e in page:
-            walk(e)
-    return out
+            if isinstance(e, dict) and _kind(e) == "folder":
+                yield from _entries(e.get("iconLists", []))
+            else:
+                yield e
+
+
+def _all_apps(state: list[Any]) -> set[str]:
+    return {_identity(e) for e in _entries(state)}
 
 
 def _names(state: list[Any]) -> dict[str, str]:
-    out: dict[str, str] = {}
-    def walk(e):
-        if isinstance(e, dict) and _kind(e) == "folder":
-            for page in e.get("iconLists", []):
-                for x in page:
-                    walk(x)
-        elif isinstance(e, dict):
-            out[_identity(e)] = _clean(e.get("displayName") or _identity(e))
-    for page in state:
-        for e in page:
-            walk(e)
-    return out
+    return {_identity(e): _clean(e.get("displayName") or _identity(e)) for e in _entries(state) if isinstance(e, dict)}
 
 
 def _report(sent: list[Any], after: list[Any]) -> dict[str, Any]:

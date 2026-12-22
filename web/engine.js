@@ -79,12 +79,6 @@ export function locate(L, id) {
   return null;
 }
 
-export function allPlaced(L) {
-  const ids = [];
-  L.pages.forEach((p) => p.cells.forEach((id) => id && ids.push(id)));
-  return ids.concat(L.dock, L.bank);
-}
-
 export function pageIsEmpty(page) {
   return page.cells.every((c) => !c);
 }
@@ -221,7 +215,6 @@ function swap(L, items, id, src, occupant, dest) {
   put(L, items, id, dest);
   // o item deslocado vai para onde o outro estava (uma pasta não entra em pasta)
   let back = src;
-  if (src.kind === "dock" && dest.kind === "dock") back = src;
   if (src.kind === "folder" && kindOf(L, items, occupant) !== "app") back = { kind: "bank", i: L.bank.length };
   put(L, items, occupant, back);
   cleanFolders(L);
@@ -448,16 +441,19 @@ export function sortAZ(layout, items) {
   return ok(L, "Apps em ordem alfabética");
 }
 
-export function hexToHsl(hex) {
-  const n = parseInt((hex || "#888888").slice(1), 16);
-  const r = ((n >> 16) & 255) / 255, g = ((n >> 8) & 255) / 255, b = (n & 255) / 255;
-  const max = Math.max(r, g, b), min = Math.min(r, g, b);
-  const l = (max + min) / 2;
+export function rgbToHsl(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const max = Math.max(r, g, b), min = Math.min(r, g, b), l = (max + min) / 2;
   if (max === min) return [0, 0, l];
   const d = max - min;
   const s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
-  let h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
+  const h = max === r ? (g - b) / d + (g < b ? 6 : 0) : max === g ? (b - r) / d + 2 : (r - g) / d + 4;
   return [h * 60, s, l];
+}
+
+export function hexToHsl(hex) {
+  const n = parseInt((hex || "#888888").slice(1), 16);
+  return rgbToHsl((n >> 16) & 255, (n >> 8) & 255, n & 255);
 }
 
 export function colorKey(hex) {
