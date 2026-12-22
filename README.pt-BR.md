@@ -24,7 +24,7 @@ só pergunta se você quer abrir um app baixado da internet: clique em **Abrir**
 Para sincronizar o uso real, ligue o **Swipeless** em **Ajustes do Sistema → Privacidade e
 Segurança → Acesso Total ao Disco**, depois feche e abra o app de novo.
 
-Para gerar o app a partir do código: `sh scripts/build-mac.sh 0.1.7` (só precisa do
+Para gerar o app a partir do código: `sh scripts/build-mac.sh 0.1.8` (só precisa do
 [uv](https://docs.astral.sh/uv/)).
 
 ## Rodar pelo código
