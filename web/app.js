@@ -1,7 +1,7 @@
 import {
   GRID, CELLS, setGrid, conform, clone, kindOf, nameOf, sizeOf, locate, moveItem, placeGroup, createFolderFrom,
   dissolveFolder, renameFolder, renamePage, addPage, deletePage, movePage, sortAZ, sortByColor, unfoldAll, flowInto,
-  foldersByType, optimize, swipeCost, usageCounts, pageMap, diffCount, hexToHsl,
+  foldersByType, optimize, swipeCost, folderOpens, usageCounts, pageMap, diffCount, hexToHsl,
 } from "./engine.js";
 import { buildDemo } from "./demo.js";
 import { $, $$, esc } from "./util.js";
@@ -301,6 +301,14 @@ function renderSelection() {
 
 // ---------------------------------------------------------------- painel
 
+// Guardar apps em pastas baixa os swipes, mas cada abertura passa a pedir um toque a mais.
+function extraFolderOpens() {
+  return Math.max(0, folderOpens(S.layout, S.events) - folderOpens(S.initial, S.events));
+}
+const folderWarning = (n) => n === 1
+  ? "1 abertura agora pede abrir uma pasta."
+  : `${n.toLocaleString("pt-BR")} aberturas agora pedem abrir uma pasta.`;
+
 function renderPanel() {
   const ev = S.events;
   const init = swipeCost(S.initial, ev);
@@ -314,6 +322,10 @@ function renderPanel() {
   d.className = "delta";
   if (!ev.length) { d.classList.add("muted"); d.textContent = "Sem dados de uso. Importe o uso para estimar."; }
   else if (cur == null) { d.classList.add("muted"); d.textContent = "Tire do banco os apps que você usa para estimar."; }
+  else if (cur <= init && extraFolderOpens()) {
+    d.classList.add("muted");
+    d.textContent = `${cur < init ? "Menos páginas para passar" : "Mesmo número de swipes do início"}, mas ${folderWarning(extraFolderOpens())}`;
+  }
   else if (init === cur) { d.classList.add("muted"); d.textContent = "Mesmo número de swipes do início"; }
   else {
     let pct = Math.round((1 - cur / init) * 100);
@@ -347,6 +359,11 @@ const timeFmt = new Intl.DateTimeFormat("pt-BR", { hour: "2-digit", minute: "2-d
 
 function renderSync() {
   const src = S.usageSource, meta = $("#syncMeta");
+  $("#syncBtn").hidden = !!S.device?.demo;
+  if (S.device?.demo) {
+    meta.textContent = "Uso simulado, só para experimentar. Leia o seu iPhone para usar o uso real.";
+    return;
+  }
   if (!src) {
     meta.innerHTML = S.events.length
       ? `Uso importado de um arquivo. Sincronize para usar o uso real.`
@@ -1133,6 +1150,7 @@ function openApply({ bringLibrary = false } = {}) {
   }
   const moved = diffCount(S.initial, L);
   const init = swipeCost(S.initial, S.events), cur = swipeCost(L, S.events);
+  const toFolders = init != null && cur != null ? extraFolderOpens() : 0;
   const demo = !!S.device?.demo;
   const phone = esc(demo ? "iPhone" : S.device?.name || "iPhone");
   const libraryNote = bringLibrary
@@ -1147,6 +1165,7 @@ function openApply({ bringLibrary = false } = {}) {
         <div class="stat"><b>${S.initial.pages.length}→${L.pages.length}</b><span>páginas</span></div>
         <div class="stat"><b>${init != null && cur != null ? `${init.toLocaleString("pt-BR")}→${cur.toLocaleString("pt-BR")}` : "–"}</b><span>swipes estimados</span></div>
       </div>
+      ${toFolders ? `<p>A conta de swipes não inclui abrir pastas: ${folderWarning(toFolders)}</p>` : ""}
       ${demo
         ? `<div class="note">Este é o iPhone de demonstração. Conecte um iPhone de verdade e clique em Ler iPhone para poder aplicar.</div>`
         : `<div class="note ok">Antes de gravar, o Swipeless salva um backup do layout atual do seu iPhone.</div>

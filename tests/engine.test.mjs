@@ -48,3 +48,11 @@ test("um grupo grande não some ao ir para um Dock quase cheio", () => {
   assert.equal(r.msg, "Só coube 1 de 2 no Dock");
   assert.ok(!E.placeGroup(r.layout, items, ["e"], { kind: "dock" }).layout);
 });
+
+test("conta as aberturas que ficaram dentro de pastas", () => {
+  const { layout, items, events } = buildDemo();
+  const after = E.foldersByType(layout, items).layout;
+  assert.ok(E.folderOpens(after, events) > E.folderOpens(layout, events));
+  const L = { pages: [page("f", "b")], dock: [], bank: [], folders: { f: { name: "Jogos", apps: ["a"] } } };
+  assert.equal(E.folderOpens(L, ["a", "b", "a"]), 2);
+});

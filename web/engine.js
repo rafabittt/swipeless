@@ -555,6 +555,12 @@ export function swipeCost(L, events) {
   return cost;
 }
 
+// Aberturas de apps que estão dentro de pastas: cada uma pede um toque a mais, que swipeCost não conta.
+export function folderOpens(L, events) {
+  const inside = new Set(Object.values(L.folders).flatMap((f) => f.apps));
+  return events.filter((e) => inside.has(e)).length;
+}
+
 // Quantas vezes o uso vai de uma página para outra: moves[de][para]. Com isso, o custo de
 // cada ordem não depende do número de aberturas.
 function pageMoves(seq, n) {
