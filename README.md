@@ -1,7 +1,7 @@
 # Swipeless
 
 A free, open-source iPhone Home Screen organizer for the Mac. Rearrange your iPhone apps on
-your computer, by hand or automatically (by color, A–Z or folders by category), see how many
+your computer, by hand or automatically (by color or A–Z), see how many
 swipes you save, and send the new layout to the phone over USB when you are ready.
 
 Needs a Mac with Apple silicon (M1 or later). No account.
@@ -49,7 +49,7 @@ Click **Ler iPhone** (read iPhone). Nothing changes on the phone until you click
   a holding area for things that don't have a place yet. Lasso to select many, right-click
   for menus, undo and redo with ⌘Z / ⇧⌘Z.
 - **Real icons** read from your iPhone. Demo icons come from the public App Store lookup.
-- **Quick arrangements**: A–Z, by color, folders by category, take everything out of
+- **Quick arrangements**: A–Z, by color, take everything out of
   folders, and bring every App Library–only app to the Home Screen.
 - **Optimize by usage**: keep your pages and only reorder them, or move anything anywhere.
   The most used apps go where your thumb reaches.
@@ -58,7 +58,7 @@ Click **Ler iPhone** (read iPhone). Nothing changes on the phone until you click
   Only opens from the Home Screen count, since those are the ones that cost swipes.
   Needs *Share Across Devices* on the iPhone and Full Disk Access for the app that runs
   Swipeless (for example Terminal, with `sh ~/.swipeless/run.sh`). You can also import a JSON.
-- **Text requests** ("folders by type", "most used on page 1") and a local **HTTP API for AI
+- **Text requests** ("most used on page 1") and a local **HTTP API for AI
   agents** such as Claude Code or Codex: an agent rewrites the draft, you see it live and decide
   whether to apply. See [AGENTS.md](AGENTS.md).
 - **Mac Dock** (new): the *Dock do Mac* tab shows your Mac's Dock and lets you sort its apps

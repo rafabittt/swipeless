@@ -1,8 +1,8 @@
 # Swipeless
 
 App de Mac grátis e open source para organizar a Tela de Início do iPhone. Arrume os apps do
-iPhone pelo computador, à mão ou automaticamente (por cor, ordem alfabética ou pastas por
-tipo), veja quantos swipes você economiza e mande o layout novo para o iPhone pelo cabo
+iPhone pelo computador, à mão ou automaticamente (por cor ou ordem
+alfabética), veja quantos swipes você economiza e mande o layout novo para o iPhone pelo cabo
 quando quiser.
 
 Precisa de um Mac com Apple silicon (M1 ou mais novo). Sem conta.
@@ -58,7 +58,7 @@ layout atual é salvo antes em `~/.swipeless/backups/`.
 - **Ícones reais**: lidos do seu iPhone. No iPhone de demonstração vêm da App Store (busca pública
   por bundle id, só para os apps da demo; ficam em `~/.swipeless/icons/store`). Sem internet, cada
   app vira um ladrilho com cor e glifo.
-- **Arrumação rápida**: ordem alfabética, agrupar por cor, pastas por tipo, **tirar tudo das pastas**
+- **Arrumação rápida**: ordem alfabética, agrupar por cor, **tirar tudo das pastas**
   (cada app ocupa o lugar da pasta, na ordem; pastas do Dock vão para o fim das páginas).
 - **Trazer apps da Biblioteca**: grava o layout (mesmo sem mudanças) para o iOS pôr na Tela de Início
   todos os apps que estão só na Biblioteca de Apps. Depois de gravar, o Swipeless lê o iPhone de novo e
@@ -69,7 +69,7 @@ layout atual é salvo antes em `~/.swipeless/backups/`.
   sincroniza (últimos 30 dias, na ordem). Conta só as aberturas pela Tela de Início, que são as que custam swipe. Precisa de *Compartilhar entre dispositivos*
   ligado no iPhone e de Acesso Total ao Disco para o app que abre o Swipeless (ex.: Terminal,
   com `sh ~/.swipeless/run.sh`). Só lê; nada sai do Mac. Detalhes em `usage.py`.
-- **Pedido em texto** ("pastas por tipo", "mais usados na página 1"…) e uma **API para agentes**
+- **Pedido em texto** ("mais usados na página 1"…) e uma **API para agentes**
   (Claude Code, Codex) em `AGENTS.md`.
 - **Dock do Mac** (novo): a aba *Dock do Mac* mostra o Dock do seu Mac e ordena os apps por cor
   (arco-íris), mais usados primeiro, A–Z ou invertido, ou à mão, arrastando. *Aplicar no Dock*
