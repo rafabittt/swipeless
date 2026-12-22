@@ -101,6 +101,15 @@ class ApiTest(unittest.TestCase):
             self.assertEqual(self.call("GET", "/api/draft", headers=headers)[0], 403, headers)
             self.assertEqual(self.call("PUT", "/api/draft", {"layout": layout()}, headers)[0], 403, headers)
 
+    def test_no_site_can_frame_the_app(self):
+        c = http.client.HTTPConnection("127.0.0.1", self.http.server_port, timeout=5)
+        self.addCleanup(c.close)
+        c.request("GET", "/")
+        r = c.getresponse()
+        r.read()
+        self.assertEqual(r.getheader("X-Frame-Options"), "DENY")
+        self.assertIn("frame-ancestors 'none'", r.getheader("Content-Security-Policy"))
+
     def test_files_outside_web_are_refused(self):
         self.assertEqual(self.call("GET", "/")[0], 200)
         self.assertIn(self.call("GET", "/../server.py")[0], (403, 404))

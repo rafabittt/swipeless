@@ -45,6 +45,13 @@ class AssetTest(unittest.TestCase):
         self.assertIsNone(updater.pick_asset([{"name": "Other-0.1.4-mac-arm64.dmg"}], "arm64"))
 
 
+@unittest.skipUnless(sys.platform == "darwin", "só no macOS")
+class SignatureTest(unittest.TestCase):
+    def test_refuses_an_app_from_someone_else(self):
+        with self.assertRaises(updater.UpdateError):
+            updater.verify_signature(Path("/System/Applications/Calculator.app"))
+
+
 class DigestTest(unittest.TestCase):
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

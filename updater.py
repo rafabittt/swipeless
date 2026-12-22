@@ -41,6 +41,9 @@ API_LATEST = f"https://api.github.com/repos/{REPO}/releases/latest"
 RELEASES = f"https://github.com/{REPO}/releases"
 DOWNLOAD_PREFIX = f"{RELEASES}/download/"
 BUNDLE_ID = "io.github.rafabittt.swipeless"
+SIGNED_BY = ('anchor apple generic and certificate 1[field.1.2.840.113635.100.6.2.6] exists '
+             'and certificate leaf[field.1.2.840.113635.100.6.1.13] exists '
+             'and certificate leaf[subject.OU] = "2V59R8969W"')
 USER_AGENT = "Swipeless-updater"
 CHECK_EVERY = 6 * 3600  # segundos entre uma busca e outra, com o app aberto
 MAX_DMG = 1024 ** 3  # recusa instaladores acima de 1 GB
@@ -115,6 +118,11 @@ def verify_digest(path: Path, digest: str | None) -> None:
 
 
 # ---------------------------------------------------------------- o app em execução
+
+def verify_signature(app: Path) -> None:
+    """A assinatura está inteira e é de quem faz o Swipeless, não de outro desenvolvedor."""
+    _run(["codesign", "--verify", "--deep", "--strict", f"-R={SIGNED_BY}", str(app)], timeout=300)
+
 
 def bundle_path() -> Path | None:
     """…/Swipeless.app quando roda empacotado; None rodando pelo código."""
@@ -350,7 +358,7 @@ def _install() -> None:
         _run(["hdiutil", "detach", str(mount)], timeout=60)
         mounted = False
 
-        _run(["codesign", "--verify", "--deep", "--strict", str(staging)], timeout=300)
+        verify_signature(staging)
         meta = bundle_info(staging)
         if meta.get("CFBundleIdentifier") != BUNDLE_ID:
             raise UpdateError(f"bundle id inesperado: {meta.get('CFBundleIdentifier')}")

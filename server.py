@@ -198,6 +198,13 @@ class Handler(BaseHTTPRequestHandler):
     def log_message(self, fmt, *args):  # silencioso
         pass
 
+    def end_headers(self):
+        # nenhum outro site pode mostrar o Swipeless dentro dele
+        self.send_header("Content-Security-Policy", "frame-ancestors 'none'")
+        self.send_header("X-Frame-Options", "DENY")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        super().end_headers()
+
     # ------------------------------------------------------------- utilidades
     def send_json(self, payload, status=HTTPStatus.OK):
         body = json.dumps(payload, ensure_ascii=False).encode()
