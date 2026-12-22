@@ -167,8 +167,11 @@ def icon(key: str) -> Path | None:
     tmp = dest.with_suffix(".tmp")
     if _write_icon_appkit(path, tmp) or _write_icon_sips(path, tmp):
         # 128 px bastam para o Dock da prévia (o ícone original pode ter 1 MB)
-        subprocess.run(["sips", "-s", "format", "png", "-Z", "128", str(tmp), "--out", str(tmp)],
-                       capture_output=True, timeout=15)
+        try:
+            subprocess.run(["sips", "-s", "format", "png", "-Z", "128", str(tmp), "--out", str(tmp)],
+                           capture_output=True, timeout=15)
+        except (OSError, subprocess.SubprocessError):
+            pass  # fica o PNG no tamanho original
         tmp.replace(dest)
         return dest
     return None
@@ -304,11 +307,20 @@ def _restart_dock() -> None:
                    capture_output=True, timeout=15)
 
 
-def _import(path: Path) -> None:
+def _write(prefs: dict) -> bool:
+    """Grava as preferências, reinicia o Dock e diz se a lista de apps ficou como pedido."""
+    BACKUPS.mkdir(parents=True, exist_ok=True)
+    tmp = BACKUPS / ".next.plist"
+    tmp.write_bytes(plistlib.dumps(prefs, fmt=plistlib.FMT_BINARY))
     try:
-        subprocess.run(["defaults", "import", DOMAIN, str(path)], capture_output=True, check=True, timeout=10)
+        subprocess.run(["defaults", "import", DOMAIN, str(tmp)], capture_output=True, check=True, timeout=10)
     except (OSError, subprocess.SubprocessError) as e:
         raise DockError("O macOS não aceitou a mudança no Dock.") from e
+    finally:
+        tmp.unlink(missing_ok=True)
+    _restart_dock()
+    now = _export().get("persistent-apps") or []
+    return [_path_of(t) for t in now] == [_path_of(t) for t in prefs["persistent-apps"]]
 
 
 def _backup(prefs: dict) -> Path:
@@ -338,16 +350,7 @@ def apply(order: list[str], signature: str) -> dict[str, Any]:
         return {"ok": True, "changed": False, "backup": None}
     backup = _backup(prefs)
     prefs["persistent-apps"] = [apps[int(i[1:])] for i in order]
-    tmp = BACKUPS / ".next.plist"
-    tmp.write_bytes(plistlib.dumps(prefs, fmt=plistlib.FMT_BINARY))
-    try:
-        _import(tmp)
-    finally:
-        tmp.unlink(missing_ok=True)
-    _restart_dock()
-    now = [_path_of(t) for t in (_export().get("persistent-apps") or [])]
-    want = [_path_of(t) for t in prefs["persistent-apps"]]
-    if now != want:
+    if not _write(prefs):
         raise DockError(f"Gravei, mas o Dock não ficou na ordem nova. Para voltar: Desfazer ({backup.name}).")
     return {"ok": True, "changed": True, "backup": backup.name}
 
@@ -368,12 +371,7 @@ def restore(name: str | None = None) -> dict[str, Any]:
     # só a lista de apps volta; tamanho, posição e outros ajustes do Dock ficam como estão hoje
     prefs = _export()
     prefs["persistent-apps"] = saved
-    tmp = BACKUPS / ".next.plist"
-    tmp.write_bytes(plistlib.dumps(prefs, fmt=plistlib.FMT_BINARY))
-    try:
-        _import(tmp)
-    finally:
-        tmp.unlink(missing_ok=True)
-    _restart_dock()
+    if not _write(prefs):
+        raise DockError("O Dock não voltou para a ordem da cópia. A cópia continua guardada: tente de novo.")
     src.unlink()
     return {"ok": True, "restored": name}

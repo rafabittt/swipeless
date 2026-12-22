@@ -247,11 +247,17 @@ export function placeGroup(layout, items, ids, target) {
     apps.forEach((id) => { detach(L, id); L.folders[target.fid].apps.push(id); });
   } else if (target.kind === "dock") {
     let at = target.i ?? L.dock.length;
-    for (const id of ids) {
-      if (kindOf(L, items, id) === "widget" || L.dock.includes(id)) continue;
-      if (L.dock.length >= GRID.dock) break;
+    const going = ids.filter((id) => kindOf(L, items, id) !== "widget" && !L.dock.includes(id));
+    if (!going.length) return no(ids.some((id) => kindOf(L, items, id) === "widget") ? "Widgets não vão no Dock" : undefined);
+    const free = Math.max(0, GRID.dock - L.dock.length);
+    if (!free) return no("O Dock está cheio");
+    for (const id of going.slice(0, free)) {
       detach(L, id);
       L.dock.splice(Math.min(at++, L.dock.length), 0, id);
+    }
+    if (going.length > free) {
+      cleanFolders(L);
+      return ok(L, `Só ${free === 1 ? "coube 1" : `couberam ${free}`} de ${going.length} no Dock`);
     }
   } else {
     ids.forEach((id) => detach(L, id));
@@ -470,6 +476,7 @@ export function sortByColor(layout, items) {
 }
 
 export function foldersByType(layout, items) {
+  if (!Object.values(items).some((it) => it.cat)) return no("O iPhone não informa o tipo dos apps. Para separar por tipo, conecte um agente de IA");
   const L = clone(layout);
   const loose = liftLoose(L, items);
   const groups = new Map();
@@ -482,13 +489,15 @@ export function foldersByType(layout, items) {
     groups.get(cat).push(id);
   }
   const placed = [];
+  let joined = 0;
   for (const [cat, ids] of groups) {
-    if (ids.length < 2) { singles.push(...ids); continue; }
-    const existing = Object.entries(L.folders).find(([, f]) => f.name === cat);
-    if (existing && singles.includes(existing[0])) {
-      existing[1].apps.push(...ids);
+    const existing = Object.values(L.folders).find((f) => f.name === cat); // na página, no Dock ou no banco
+    if (existing) {
+      existing.apps.push(...ids);
+      joined += ids.length;
       continue;
     }
+    if (ids.length < 2) { singles.push(...ids); continue; }
     const fid = uid("fold-");
     L.folders[fid] = { name: cat, apps: ids.sort((a, b) => collator.compare(nameOf(L, items, a), nameOf(L, items, b))) };
     placed.push(fid);
@@ -497,7 +506,10 @@ export function foldersByType(layout, items) {
     .sort((a, b) => collator.compare(nameOf(L, items, a), nameOf(L, items, b)))
     .concat(singles.filter((id) => !L.folders[id]).sort((a, b) => collator.compare(nameOf(L, items, a), nameOf(L, items, b))));
   reflow(L, items, ordered);
-  return ok(L, `${placed.length} pastas criadas por tipo`);
+  const n = placed.length;
+  if (n) return ok(L, `${n} ${n === 1 ? "pasta criada" : "pastas criadas"} por tipo`);
+  if (joined) return ok(L, `${joined} ${joined === 1 ? "app guardado" : "apps guardados"} nas pastas do mesmo tipo`);
+  return no("Não há apps soltos do mesmo tipo para juntar");
 }
 
 // ---------------------------------------------------------------- uso e swipes

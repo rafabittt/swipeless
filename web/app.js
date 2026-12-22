@@ -128,7 +128,9 @@ function persist() {
   try { localStorage.setItem(STORE, JSON.stringify({ items, layout, initial, events, device, mode, usageSource })); } catch {}
 }
 
-function commit(next, opts = {}) {
+// push: false quando o layout veio do servidor (devolver o eco mudaria o rev, e o próximo
+// pedido do agente voltaria com 409 sem ninguém ter mexido).
+function commit(next, { push = true, ...opts } = {}) {
   if (JSON.stringify(next) === JSON.stringify(S.layout)) return render(opts);
   S.undo.push(S.layout);
   if (S.undo.length > 300) S.undo.shift();
@@ -139,7 +141,7 @@ function commit(next, opts = {}) {
   persist();
   render(opts);
   if (opts.label) toast(opts.label, { undo: true });
-  pushDraft();
+  if (push) pushDraft();
 }
 
 function undo() {
@@ -1178,7 +1180,7 @@ function openApply({ bringLibrary = false } = {}) {
     e.target.disabled = true;
     e.target.textContent = "Gravando…";
     try {
-      const r = await api("/api/apply", { layout: S.layout });
+      const r = await api("/api/apply", { layout: L }); // o layout desta janela, mesmo que o rascunho mude com ela aberta
       const added = r.addedFromLibrary || [];
       // o editor passa a mostrar o que ficou de fato no iPhone
       let reread = true;
@@ -1274,17 +1276,19 @@ function pushDraft() {
   }, 250);
 }
 
+let polling = false;
 async function pollDraft() {
-  if (!S.server || drag) return;
+  if (!S.server || drag || polling) return;
+  polling = true;
   try {
     const meta = await api("/api/draft/rev");
     if (meta.rev > S.serverRev && meta.source === "agent") {
       const draft = await api("/api/draft");
       S.serverRev = draft.rev;
       S.selection.clear();
-      commit(draft.layout, { label: `Agente: ${draft.note || "layout atualizado"}`, stagger: true });
+      commit(draft.layout, { label: `Agente: ${draft.note || "layout atualizado"}`, stagger: true, push: false });
     }
-  } catch {}
+  } catch {} finally { polling = false; }
 }
 
 $("#devicePill").onclick = async () => {

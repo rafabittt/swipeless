@@ -42,6 +42,8 @@ async function readDock({ keepOrder = true } = {}) {
     S.finderIcon = d.finderIcon || null;
     S.demo = !!d.demo;
     const saved = keepOrder ? loadDraft(d.signature) : null;
+    // os ids são posições no Dock: com outra ordem, "t0" é outro app
+    if (d.signature !== S.signature) { S.colors = {}; S.usage = null; }
     S.signature = d.signature;
     S.order = saved || [...S.base];
     caption.textContent = S.demo
@@ -135,12 +137,13 @@ function colorKeyOfHex(hex) {
 }
 
 function loadColors() {
+  const colors = S.colors;
   for (const it of apps()) {
-    if (it.color && S.colors[it.id] === undefined) S.colors[it.id] = colorKeyOfHex(it.color);
-    if (!it.icon || S.colors[it.id] !== undefined) continue;
+    if (it.color && colors[it.id] === undefined) colors[it.id] = colorKeyOfHex(it.color);
+    if (!it.icon || colors[it.id] !== undefined) continue;
     const img = new Image();
-    img.onload = () => { S.colors[it.id] = colorKeyOf(img); };
-    img.onerror = () => { S.colors[it.id] = 1000; };
+    img.onload = () => { colors[it.id] = colorKeyOf(img); };
+    img.onerror = () => { colors[it.id] = 1000; };
     img.src = it.icon;
   }
 }
