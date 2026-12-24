@@ -5,9 +5,7 @@ aiofiles==25.1.0
     #   asgimiddlewarestaticfile
     #   asgiwebdav
 altgraph==0.17.5
-    # via
-    #   macholib
-    #   pyinstaller
+    # via pyinstaller
 annotated-doc==0.0.7
     # via
     #   fastapi
@@ -22,9 +20,7 @@ anyio==4.16.0
     # via
     #   fastapi
     #   starlette
-apple-compress==0.2.3 ; sys_platform == 'darwin'
-    # via pyimg4
-apple-symbols==0.0.5
+apple-symbols[remote]==0.0.7
     # via
     #   pycrashreport
     #   pymobiledevice3
@@ -44,9 +40,7 @@ asn1==2.8.0
     #   pymobiledevice3
 asttokens==3.0.2
     # via stack-data
-av==19.0.2 ; sys_platform != 'darwin'
-    # via pymobiledevice3
-backports-zstd==1.8.1 ; python_full_version < '3.14'
+av==19.0.2
     # via pymobiledevice3
 bottle==0.13.5
     # via pywebview
@@ -63,30 +57,20 @@ bytestruct==0.3.0
     #   pymobiledevice3
 certifi==2026.11.20
     # via requests
-cffi==2.1.1 ; platform_python_implementation != 'PyPy' or sys_platform == 'win32'
-    # via
-    #   clr-loader
-    #   cryptography
+cffi==2.1.1
+    # via cryptography
 chardet==7.7.0
     # via asgiwebdav
 charset-normalizer==3.5.3
     # via requests
 click==8.5.1
     # via
-    #   apple-compress
     #   asgiwebdav
     #   pygnuutils
     #   pyimg4
     #   pyiosbackup
     #   pykdebugparser
     #   uvicorn
-clr-loader==0.3.1 ; sys_platform == 'win32'
-    # via pythonnet
-colorama==0.4.6 ; sys_platform == 'win32'
-    # via
-    #   ipython
-    #   loguru
-    #   typer
 construct==2.10.70
     # via pyiosbackup
 cryptography==51.0.1
@@ -95,7 +79,7 @@ cryptography==51.0.1
     #   pymobiledevice3
 daemonize==2.5.0
     # via pymobiledevice3
-dataclass-wizard==1.0.0
+dataclass-wizard[dotenv]==1.0.0
     # via asgiwebdav
 defusedxml==0.7.1
     # via pymobiledevice3
@@ -119,22 +103,18 @@ idna==3.21
     #   requests
 ifaddr==0.2.0
     # via pymobiledevice3
-ioregistry==0.0.7 ; sys_platform == 'darwin'
-    # via pymobiledevice3
 ipsw-parser==1.13.0
     # via pymobiledevice3
 ipython==9.19.1
     # via pymobiledevice3
 ipython-pygments-lexers==1.2.0
     # via ipython
+itanium-demangler==1.1
+    # via apple-symbols
 jedi==0.20.2
     # via ipython
-loguru==0.7.3 ; sys_platform == 'darwin'
-    # via apple-compress
-lzfse==0.4.2.post1 ; sys_platform != 'darwin'
+lzfse==0.4.2.post1
     # via pyimg4
-macholib==1.16.4 ; sys_platform == 'darwin'
-    # via pyinstaller
 markdown-it-py==4.3.0
     # via rich
 matplotlib-inline==0.2.2
@@ -151,12 +131,9 @@ packaging==26.4
     #   pyinstaller-hooks-contrib
     #   pyiosbackup
     #   pymobiledevice3
-    #   qtpy
 parso==0.8.8
     # via jedi
-pefile==2024.8.26 ; sys_platform == 'win32'
-    # via pyinstaller
-pexpect==4.9.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
+pexpect==4.9.0
     # via ipython
 pillow==13.0.0
     # via pymobiledevice3
@@ -180,13 +157,13 @@ psutil==7.2.2
     # via
     #   ipython
     #   pymobiledevice3
-ptyprocess==0.7.0 ; sys_platform != 'emscripten' and sys_platform != 'win32'
+ptyprocess==0.7.0
     # via pexpect
 pure-eval==0.2.4
     # via stack-data
-pycparser==3.12 ; (implementation_name != 'PyPy' and platform_python_implementation != 'PyPy') or (implementation_name != 'PyPy' and sys_platform == 'win32')
+pycparser==3.12
     # via cffi
-pycrashreport==2.11.0
+pycrashreport==2.14.0
     # via pymobiledevice3
 pycryptodome==4.7.0
     # via
@@ -216,55 +193,24 @@ pyinstaller-hooks-contrib==2026.11
     # via pyinstaller
 pyiosbackup==0.2.4
     # via pymobiledevice3
-pykdebugparser==1.10.0
+pykdebugparser==1.10.2
     # via pymobiledevice3
 pylzss==0.3.9
     # via pyimg4
-pymobiledevice3==11.75.0
+pymobiledevice3==11.80.1
     # via -r requirements.in
-pyobjc-core==13.1 ; sys_platform == 'darwin'
-    # via
-    #   pyobjc-framework-cocoa
-    #   pyobjc-framework-quartz
-    #   pyobjc-framework-security
-    #   pyobjc-framework-uniformtypeidentifiers
-    #   pyobjc-framework-webkit
-    #   pywebview
-pyobjc-framework-cocoa==13.1 ; sys_platform == 'darwin'
-    # via
-    #   pyobjc-framework-quartz
-    #   pyobjc-framework-security
-    #   pyobjc-framework-uniformtypeidentifiers
-    #   pyobjc-framework-webkit
-    #   pywebview
-pyobjc-framework-quartz==13.1 ; sys_platform == 'darwin'
-    # via pywebview
-pyobjc-framework-security==13.1 ; sys_platform == 'darwin'
-    # via pywebview
-pyobjc-framework-uniformtypeidentifiers==13.1 ; sys_platform == 'darwin'
-    # via pywebview
-pyobjc-framework-webkit==13.1 ; sys_platform == 'darwin'
-    # via pywebview
 python-dateutil==4.0.0
     # via arrow
 python-dotenv==1.2.4
     # via dataclass-wizard
 python-pcapng==2.1.1
     # via pymobiledevice3
-pythonnet==3.2.1 ; sys_platform == 'win32'
-    # via pywebview
 pytun-pmd3==3.0.3
     # via pymobiledevice3
 pywebview==6.2.1
     # via -r requirements.in
-pywin32==312 ; sys_platform == 'win32'
-    # via pymobiledevice3
-pywin32-ctypes==0.2.3 ; sys_platform == 'win32'
-    # via pyinstaller
 qh3==1.9.4
     # via pymobiledevice3
-qtpy==2.4.3 ; sys_platform == 'openbsd6'
-    # via pywebview
 questionary==2.1.1
     # via pymobiledevice3
 remotezip2==0.0.2
@@ -281,12 +227,8 @@ rich==15.0.0
     #   pymobiledevice3
     #   symbolicator-server
     #   typer
-setuptools==84.2.1
-    # via pyinstaller
 shellingham==1.5.4
     # via typer
-sslpsk-pmd3==1.2.2 ; python_full_version < '3.13'
-    # via pymobiledevice3
 stack-data==0.6.3
     # via ipython
 starlette==1.10.0
@@ -312,8 +254,6 @@ typer-injector==0.3.0
     # via pymobiledevice3
 typing-extensions==4.16.0
     # via
-    #   anyio
-    #   dataclass-wizard
     #   fastapi
     #   opentelemetry-api
     #   pmd-net-addr
@@ -323,7 +263,6 @@ typing-extensions==4.16.0
     #   pydantic-core
     #   pymobiledevice3
     #   pywebview
-    #   starlette
     #   typing-inspection
 typing-inspection==0.4.5
     # via
