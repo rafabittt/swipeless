@@ -432,7 +432,8 @@ async function syncUsage() {
   }
 }
 
-// `missing`: pastas que faltam quando o Acesso Total ao Disco foi dado só para algumas (macOS 27.3)
+// `missing`: pastas que faltam quando o Acesso Total ao Disco foi dado só para algumas (macOS 27.3).
+// Desde o macOS 27.3, o link de "Abrir Ajustes" para em Privacidade e Segurança, uma tela antes.
 function showUsageAccess(host, inApp = S.app, missing = null) {
   const app = host || "Terminal";
   const partial = Array.isArray(missing) && missing.length > 0;
@@ -443,9 +444,10 @@ function showUsageAccess(host, inApp = S.app, missing = null) {
         ? `<p>O <b>${esc(app)}</b> tem Acesso Total ao Disco só para algumas pastas, e o Tempo de Uso fica numa que não foi liberada: ${missing.map((f) => `<code>${esc(f)}</code>`).join(", ")}. O Swipeless só lê: nada é gravado e nada sai do seu Mac.</p>`
         : `<p>O iPhone manda para o Mac quais apps você abre e quando. O macOS só deixa ler isso com <b>Acesso Total ao Disco</b>. O Swipeless só lê: nada é gravado e nada sai do seu Mac.</p>`}
       <ol class="steps">
+        <li>Clique em <b>Abrir Ajustes</b>. Se parar em <b>Privacidade e Segurança</b>, role a tela e clique em <b>Acesso Total ao Disco</b>.</li>
         ${partial
-          ? `<li>Clique em <b>Abrir Ajustes</b>, ache o <b>${esc(app)}</b> na lista e libere todas as pastas, ou inclua a pasta <code>~/Library/Biome</code>.</li>`
-          : `<li>Clique em <b>Abrir Ajustes</b> e ligue o <b>${esc(app)}</b> na lista (use + se ele não estiver lá).</li>`}
+          ? `<li>Ache o <b>${esc(app)}</b> na lista e libere todas as pastas, ou inclua a pasta <code>~/Library/Biome</code>.</li>`
+          : `<li>Ligue o <b>${esc(app)}</b> na lista (use + se ele não estiver lá).</li>`}
         ${inApp
           ? `<li>Feche o Swipeless (⌘Q) e abra de novo.</li>
              <li>Clique em <b>Sincronizar uso do iPhone</b> de novo.</li>
@@ -455,7 +457,7 @@ function showUsageAccess(host, inApp = S.app, missing = null) {
           : `<li>Abra o Swipeless pelo Terminal, para ele herdar o acesso:</li>`}
       </ol>
       <pre>sh ~/.swipeless/run.sh</pre>
-      <ol class="steps" start="3"><li>Clique em <b>Sincronizar uso do iPhone</b> de novo.</li></ol>`}
+      <ol class="steps" start="4"><li>Clique em <b>Sincronizar uso do iPhone</b> de novo.</li></ol>`}
       <p class="muted">No iPhone, deixe ligado Ajustes → Tempo de Uso → Compartilhar entre dispositivos.</p>
     </div>
     <div class="sheet-actions">
