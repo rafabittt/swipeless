@@ -1,11 +1,12 @@
-# Swipeless
+# Swipeless: organize os apps do iPhone pelo Mac
 
-App de Mac grátis e open source para organizar a Tela de Início do iPhone. Arrume os apps do
-iPhone pelo computador, à mão ou automaticamente (por cor ou ordem
-alfabética), veja quantos swipes você economiza e mande o layout novo para o iPhone pelo cabo
-quando quiser.
+O Swipeless é um app de Mac grátis e open source para organizar a Tela de Início do iPhone. Veja
+todas as páginas lado a lado, arrume os apps do iPhone pelo computador, à mão ou automaticamente
+(por cor, ordem alfabética ou uso), veja quantos swipes você economiza e mande o layout novo para o
+iPhone pelo cabo quando quiser.
 
-Precisa de um Mac com Apple silicon (M1 ou mais novo). Sem conta.
+Precisa de um Mac com Apple silicon (M1 ou mais novo) e de um cabo USB de dados. Sem conta e sem
+instalar nada no iPhone.
 
 ![Swipeless com o iPhone de demonstração](docs/screenshot.png)
 
@@ -90,7 +91,8 @@ layout atual é salvo antes em `~/.swipeless/backups/`.
   assinatura, o bundle id e a versão, troca o app no lugar e abre de novo. Se a pasta do app não
   aceitar gravação ou alguma conferência falhar, nada é trocado e a página da versão abre no navegador.
 - O servidor recusa pedidos vindos de outros sites abertos no navegador.
-- Todo Aplicar salva um backup antes. Para restaurar:
+- Todo Aplicar salva antes um backup do layout da Tela de Início (a posição dos apps, não os dados
+  deles). Para restaurar, com o iPhone conectado (no app de Mac, troque a porta `5178` por `5188`):
 
   ```bash
   curl -s http://127.0.0.1:5178/api/backups
