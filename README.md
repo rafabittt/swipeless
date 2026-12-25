@@ -8,7 +8,7 @@ Needs a Mac with Apple silicon (M1 or later). No account.
 
 ![Swipeless with the demo iPhone](docs/screenshot.png)
 
-**Website:** [rafabittt.github.io/swipeless/en](https://rafabittt.github.io/swipeless/en/) · [More free apps](https://rafabittt.github.io/)
+**Website:** [rafabitt.com.br/swipeless/en](https://rafabitt.com.br/swipeless/en/) · [More free apps](https://rafabitt.com.br/)
 
 > The interface is in Brazilian Portuguese for now. [Leia em português](README.pt-BR.md).
 
