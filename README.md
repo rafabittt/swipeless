@@ -1,10 +1,11 @@
-# Swipeless
+# Swipeless: organize your iPhone Home Screen on a Mac
 
-A free, open-source iPhone Home Screen organizer for the Mac. Rearrange your iPhone apps on
-your computer, by hand or automatically (by color or A–Z), see how many
+Swipeless is a free, open-source Mac app to organize your iPhone Home Screen. See every page side
+by side, rearrange your iPhone apps by hand or automatically (by color, A–Z or usage), see how many
 swipes you save, and send the new layout to the phone over USB when you are ready.
 
-Needs a Mac with Apple silicon (M1 or later). No account.
+Needs a Mac with Apple silicon (M1 or later) and a USB data cable. No account, and nothing to
+install on the iPhone.
 
 ![Swipeless with the demo iPhone](docs/screenshot.png)
 
@@ -95,7 +96,8 @@ Click **Ler iPhone** (read iPhone). Nothing changes on the phone until you click
   signature, bundle id and version, swaps the app in place and reopens it. If the app's folder is not
   writable or any check fails, nothing is replaced and the release page opens in the browser.
 - The server refuses requests coming from other websites open in your browser.
-- Every apply saves a backup first. To restore one:
+- Every apply saves a backup of the Home Screen layout first (where your apps are, not their data).
+  To restore one, with the iPhone connected (in the Mac app, use port `5188` instead of `5178`):
 
   ```bash
   curl -s http://127.0.0.1:5178/api/backups
