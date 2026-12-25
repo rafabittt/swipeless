@@ -9,7 +9,7 @@ Precisa de um Mac com Apple silicon (M1 ou mais novo). Sem conta.
 
 ![Swipeless com o iPhone de demonstração](docs/screenshot.png)
 
-**Site:** [rafabittt.github.io/swipeless](https://rafabittt.github.io/swipeless/) · [Mais apps grátis](https://rafabittt.github.io/)
+**Site:** [rafabitt.com.br/swipeless](https://rafabitt.com.br/swipeless/) · [Mais apps grátis](https://rafabitt.com.br/)
 
 [Read in English](README.md)
 
