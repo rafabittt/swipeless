@@ -31,6 +31,7 @@ fi
 uv venv -q --allow-existing --python 3.12 "$ENV"
 uv pip sync -q --python "$ENV/bin/python" "$ROOT/requirements.txt"
 
+# Swipeless does not use Pillow math. Keep GHSA-rr9w-vmjp-9cg9 out of the bundle.
 rm -rf "$ROOT/build/pyinstaller" "$ROOT/dist"
 "$ENV/bin/pyinstaller" --noconfirm --clean --log-level WARN --windowed \
   --name Swipeless \
@@ -38,6 +39,7 @@ rm -rf "$ROOT/build/pyinstaller" "$ROOT/dist"
   --osx-bundle-identifier io.github.rafabittt.swipeless \
   --add-data "$ROOT/web:web" \
   --collect-submodules pymobiledevice3 \
+  --exclude-module PIL.ImageMath --exclude-module PIL._imagingmath \
   --collect-data pymobiledevice3 \
   --workpath "$ROOT/build/pyinstaller" --distpath "$ROOT/dist" --specpath "$ROOT/build" \
   "$@" "$ROOT/app.py"
