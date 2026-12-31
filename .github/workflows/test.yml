@@ -28,6 +28,24 @@ jobs:
         run: python -m py_compile server.py device.py usage.py dock.py updater.py app.py
       - name: JavaScript files parse
         run: for f in web/*.js; do node --check "$f"; done
+      - name: Install packaged dependencies
+        run: python -m pip install -r requirements.txt
+      - name: Check iPhone bridge without a device
+        run: |
+          python - <<'PYTHON'
+          import inspect
+          import device
+
+          if not device.AVAILABLE:
+              raise SystemExit(device.IMPORT_ERROR)
+          inspect.signature(device.usbmux.list_devices).bind()
+          inspect.signature(device.create_using_usbmux).bind(autopair=False)
+          service = device.SpringBoardServicesService
+          inspect.signature(service.get_icon_state).bind(None, format_version="2")
+          inspect.signature(service.get_homescreen_icon_metrics).bind(None)
+          inspect.signature(service.get_icon_pngdata).bind(None, "demo")
+          inspect.signature(service.set_icon_state).bind(None, [])
+          PYTHON
       - name: Run tests
         run: python -m unittest discover -s tests -v
       - name: Run the layout engine's tests
